@@ -1199,7 +1199,7 @@ function pushCard(){
 /* a beállítás és a gyorsítótár szándékosan nincs benne a mentésfájlban */
 const stored=k=>{try{return JSON.parse(localStorage.getItem(k))||null}catch(e){return null}};
 const keep=(k,v)=>{try{v?localStorage.setItem(k,JSON.stringify(v)):localStorage.removeItem(k)}catch(e){}};
-let gcfg=stored("gainz-garmin"),gdata=stored("gainz-garmin-data"),gerr="",gbusy=false,gasked=0,gform={url:"",pass:""},gopen=false;
+let gcfg=stored("gainz-garmin"),gdata=stored("gainz-garmin-data"),gerr="",gbusy=false,gasked=0,gform=stored("gainz-garmin-form")||{url:"",pass:""},gopen=!!gform.pass;
 const garminToday=()=>gdata&&gdata.day===dayKey(Date.now())?gdata:null;
 /* az első egyező nevű szám, bármilyen mélyen van a válaszban */
 function findNumber(obj,names){
@@ -1240,12 +1240,12 @@ function garminCard(){
   d?.fields&&h("div",{className:"mut",textContent:L("A válaszban nem találtam az adatokat. Küldj erről képernyőfotót: ","I couldn't find the data. Send a screenshot of this: ")+d.fields}),
   d&&h("small",{className:"mut",textContent:L("Frissítve: ","Updated: ")+new Date(d.at).toLocaleTimeString(LOC(),{hour:"2-digit",minute:"2-digit"})+L(". Az óra szinkronja után pontos.",". Accurate after your watch syncs.")}))}
 function makePassword(){
- gform.pass=b64(crypto.getRandomValues(new Uint8Array(24)));gopen=true;render()}
+ gform.pass=b64(crypto.getRandomValues(new Uint8Array(24)));gopen=true;keep("gainz-garmin-form",gform);render()}
 function connectGarmin(){
  const url=gform.url.trim().replace(/\/+$/,""),pass=gform.pass.trim();
  if(!/^https:\/\/[^\s?#]+\.[^\s?#]+$/.test(url)){say(L("Írd be a Worker címét (https://…workers.dev).","Enter the Worker address (https://…workers.dev)."));return}
  if(pass.length<20){say(L("Készíts jelszót, és ugyanazt add meg a Cloudflare-ben is.","Make a password and use the same one in Cloudflare."));return}
- gcfg={url,pass};keep("gainz-garmin",gcfg);gerr="";say("");gopen=false;render();loadGarmin(true);scrollTo(0,0)}
+ gcfg={url,pass};keep("gainz-garmin",gcfg);keep("gainz-garmin-form",null);gerr="";say("");gopen=false;render();loadGarmin(true);scrollTo(0,0)}
 function garminSetup(){
  const field=(label,el)=>h("label",null,h("span",{className:"mut",textContent:label}),el);
  return h("div",{className:"card"},h("h2",{textContent:"Garmin"}),
@@ -1254,9 +1254,9 @@ function garminSetup(){
   :!gopen?btn(L("Garmin összekötése","Connect Garmin"),()=>{gopen=true;render()})
   :[h("div",{className:"mut",textContent:L("1. Készíts jelszót, és másold a Cloudflare GAINZ_PASS titkába. 2. Írd be a Worker címét.","1. Make a password and copy it into the GAINZ_PASS secret in Cloudflare. 2. Enter the Worker address.")}),
     btn(L("Jelszó készítése","Make a password"),makePassword),
-    field(L("Jelszó","Password"),inp(gform.pass,v=>gform.pass=v,{id:"gpass",autocomplete:"off",autocapitalize:"off"})),
+    field(L("Jelszó","Password"),inp(gform.pass,v=>{gform.pass=v;keep("gainz-garmin-form",gform)},{id:"gpass",autocomplete:"off",autocapitalize:"off"})),
     gform.pass&&btn(L("Jelszó másolása","Copy password"),ev=>{navigator.clipboard.writeText(gform.pass).then(()=>ev.target.textContent=L("Kimásolva","Copied"),()=>document.getElementById("gpass").select())}),
-    field(L("Worker címe","Worker address"),inp(gform.url,v=>gform.url=v,{id:"gurl",inputMode:"url",autocapitalize:"off",placeholder:"https://….workers.dev"})),
+    field(L("Worker címe","Worker address"),inp(gform.url,v=>{gform.url=v;keep("gainz-garmin-form",gform)},{id:"gurl",inputMode:"url",autocapitalize:"off",placeholder:"https://….workers.dev"})),
     btn(L("Összekötés","Connect"),connectGarmin,"p")])}
 
 /* ---- szintek és jelvények: mindent a meglévő adatokból számol ---- */
