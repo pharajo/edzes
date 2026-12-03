@@ -339,7 +339,7 @@ function vWorkout(){
     openHome.has(d)&&[d.ex.map(e=>!isEx(e)?(e.h&&h("h3",{textContent:e.h})):e.name&&h("div",null,h("div",{className:"row mut"},h("span",{textContent:e.name}),h("b",{textContent:e.kg?nice(e.kg)+" kg":"–"})),rise(e))),
     btn(L("Edzés indítása","Start workout"),()=>start(d),"p")])}):
    h("div",{className:"card"},h("div",{textContent:L("Még nincs edzésterved. Válassz egy sablont, vagy építs sajátot.","No workout plan yet. Pick a template or build your own.")}),btn(L("Terv összeállítása","Build a plan"),()=>{tab="p";render()},"p")),
-  btn(L("Szabad edzés terv nélkül","Free workout without a plan"),()=>start(null)),calendar(),backupCard()]}
+  btn(L("Szabad edzés terv nélkül","Free workout without a plan"),()=>start(null)),calendar(),pushCard(),backupCard()]}
  return[h("h1",{textContent:active.name}),h("div",{className:"mut",textContent:date(active.date)+L(". Írd be a súlyt és az ismétlést, majd pipáld ki a sorozatot.",". Enter weight and reps, then tick the set.")}),
   active.ex.map((e,i)=>{const l=e.name&&last(e.name);return[e.group&&e.group!==active.ex[i-1]?.group&&h("h3",{textContent:e.group}),h("div",{className:"card"},
    h("div",{className:"row"},inp(e.name,v=>{e.name=v;saveActive()},{placeholder:L("Gyakorlat neve","Exercise name"),id:"ex"+i,ariaLabel:L("Gyakorlat neve","Exercise name")}),danger("ax"+i,L("Törlés","Delete"),()=>{active.ex.splice(i,1);saveActive(true)})),
@@ -676,6 +676,36 @@ function backupCard(){
   pending&&h("div",{className:"mut",textContent:L("A visszaállítás felülírja a mostani adatokat.","Restoring replaces your current data.")}),
   pending&&btn(L("Felülírás és visszaállítás","Replace and restore"),()=>{try{window.gainzStore.restore(pending);location.reload()}catch(e){say(L("Nem sikerült a visszaállítás.","Restore failed."))}},"p"),
   pending&&btn(L("Mégse","Cancel"),()=>{pending=null;render()},"q"))}
+
+/* ---- értesítések: az app készít egy kódot, amit a GitHub titkai közé kell másolni ---- */
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+let pushCode="";try{pushCode=localStorage.getItem("gainz-push")||""}catch(e){}
+const canPush=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+async function enablePush(){
+ try{
+  if(await Notification.requestPermission()!=="granted"){say(L("Az értesítés nincs engedélyezve. A Beállítások → Értesítések → Gainz alatt kapcsolhatod be.","Notifications aren't allowed. Turn them on in Settings → Notifications → Gainz."));return}
+  const reg=await navigator.serviceWorker.ready;
+  const pair=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},true,["sign"]);
+  const pub=await crypto.subtle.exportKey("raw",pair.publicKey),jwk=await crypto.subtle.exportKey("jwk",pair.privateKey);
+  await (await reg.pushManager.getSubscription())?.unsubscribe();
+  const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pub});
+  pushCode=JSON.stringify({subscription:sub.toJSON(),publicKey:b64(pub),privateKey:jwk.d,lang});
+  localStorage.setItem("gainz-push",pushCode);say("");render();
+ }catch(e){say(L("Nem sikerült bekapcsolni: ","Couldn't turn on: ")+e.message)}}
+async function copyCode(ev){
+ const t=document.getElementById("pushcode");
+ /* a nyelv a mostani beállítást követi */
+ t.value=JSON.stringify({...JSON.parse(pushCode),lang});
+ try{await navigator.clipboard.writeText(t.value);ev.target.textContent=L("Kimásolva","Copied")}catch(e){t.select()}}
+function pushCard(){
+ const note=text=>h("div",{className:"mut",textContent:text});
+ return h("div",{className:"card"},h("h2",{textContent:L("Értesítések","Notifications")}),
+  !canPush()?note(L("Értesítés csak a főképernyőre telepített appban kapcsolható be (iOS 16.4 vagy újabb).","Notifications work only in the app added to your home screen (iOS 16.4 or later).")):[
+   note(L("Motivációs üzenetek minden nap 8 és 22 óra között, kétóránként.","Motivation messages every day, every two hours from 8:00 to 22:00.")),
+   btn(pushCode?L("Új kód készítése","Make a new code"):L("Értesítések bekapcsolása","Turn on notifications"),enablePush,pushCode?"":"p"),
+   pushCode&&[note(L("Másold ki a kódot, és add hozzá a GitHubon GAINZ_PUSH nevű titokként. Ne küldd el senkinek.","Copy the code and add it on GitHub as a secret named GAINZ_PUSH. Don't share it.")),
+    h("input",{id:"pushcode",readOnly:true,value:pushCode,ariaLabel:"GAINZ_PUSH"}),
+    btn(L("Kód másolása","Copy code"),copyCode,"p")]])}
 
 function render(){
  const y=scrollY;

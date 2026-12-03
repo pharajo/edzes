@@ -10,3 +10,10 @@ self.addEventListener("fetch",e=>{
   if(!saved)return net;
   e.waitUntil(net.catch(()=>{}));
   return Promise.race([net.then(r=>r.ok?r:saved),new Promise(ok=>setTimeout(()=>ok(saved),3000))]).catch(()=>saved)})())});
+
+/* értesítések */
+self.addEventListener("push",e=>{
+ let m={title:"Gainz",body:""};try{m={...m,...e.data.json()}}catch(x){}
+ e.waitUntil(self.registration.showNotification(m.title,{body:m.body,icon:"icons/icon-192.png"}))});
+self.addEventListener("notificationclick",e=>{e.notification.close();
+ e.waitUntil(clients.matchAll({type:"window"}).then(l=>l.length?l[0].focus():clients.openWindow("./")))});

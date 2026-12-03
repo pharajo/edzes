@@ -1,0 +1,21 @@
+name: Gainz értesítés
+on:
+  schedule:
+    # minden nap 8:00 és 22:00 között kétóránként (a 7. percben, mert egész órakor nagy a torlódás)
+    - cron: "7 8-22/2 * * *"
+      timezone: "Europe/Amsterdam"
+  workflow_dispatch: # kézi próbaküldés
+permissions:
+  contents: read
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --ignore-scripts web-push@3.6.7
+      - run: node push/send.js
+        env:
+          GAINZ_PUSH: ${{ secrets.GAINZ_PUSH }}
