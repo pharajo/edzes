@@ -162,6 +162,11 @@ h3{margin:6px 0 0;font:italic 700 18px "Barlow Condensed",var(--f);text-transfor
 .adds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.adds button{padding:0;font-weight:700}
 .creatine.on{background:var(--okbg);border-color:var(--ok);color:var(--ok);font-weight:700}
 .sleep{display:grid;grid-template-columns:1fr 90px;align-items:center;gap:8px}
+.garmin{background:linear-gradient(165deg,#10263a,#0f121c)}
+.gstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center}
+.gstats div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;border-radius:12px;background:#ffffff0a}
+.gstats b{font:italic 700 22px/1 "Barlow Condensed",var(--f);font-variant-numeric:tabular-nums}.gstats small{font-size:11px}
+.burned{color:#ffb347;font-weight:700;font-size:13px;margin-top:4px}
 .legend{display:flex;gap:8px;align-items:center}.legend i{flex:1;height:8px;border-radius:9px;background:linear-gradient(90deg,#f22,#fc2,#3b7)}
 .cheer{position:relative;font:italic 700 20px "Barlow Condensed",var(--f);color:var(--acc);text-align:center;padding:6px;animation:pop .5s ease-out}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;perspective:600px}
@@ -249,7 +254,8 @@ function saveActive(now){clearTimeout(timer);const go=()=>{const a=JSON.parse(JS
 let planTimer;const savePlanSoon=()=>{clearTimeout(planTimer);planTimer=setTimeout(savePlan,800)};
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&scan){stopScan();render()}
  if(document.hidden&&base){document.activeElement?.blur();saveActive(true)}
- else if(!document.hidden&&base&&tab==="e"&&!active)render()});
+ else if(!document.hidden&&base&&tab==="e"&&!active)render();
+ if(!document.hidden)loadGarmin()});
 
 const last=name=>{for(const s of log){const x=s.ex.find(e=>e.name.toLowerCase()===name.trim().toLowerCase());if(x)return{date:s.date,sets:x.sets}}return null};
 const fmt=s=>s.map(x=>x.kg+" kg × "+x.reps).join(", ");
@@ -468,6 +474,7 @@ function vWorkout(){
   return[h("div",{className:"hero"},h("div",null,h("h1",{textContent:L("Mai edzés","Today's workout")}),h("div",{textContent:MSG[lang][Math.floor(Date.now()/DAY)%2?7:5]})),weekFlame()),
   /* a Testsúly fül három kártyája a figura fölött; koppintásra a részletekhez visz */
   h("div",{className:"tiles"},METRICS.map(m=>{const t=tile(m);t.classList.remove("sel");t.onclick=()=>{bodyMetric=m[0];tab="b";render();scrollTo(0,0)};return t})),
+  garminCard(),
   bodyCard(),
   waterCard(),
   plan.days.length?plan.days.map(d=>{const rest=resting(d.name),ok=!!rest;return h("div",{className:"card"},
@@ -476,7 +483,7 @@ function vWorkout(){
     openHome.has(d)&&[d.ex.map(e=>!isEx(e)?(e.h&&h("h3",{textContent:e.h})):e.name&&h("div",null,h("div",{className:"row mut"},h("span",{textContent:e.name}),h("b",{textContent:e.kg?nice(e.kg)+" kg":"–"})),rise(e))),
     btn(L("Edzés indítása","Start workout"),()=>start(d),"p")])}):
    h("div",{className:"card"},h("div",{textContent:L("Még nincs edzésterved. Válassz egy sablont, vagy építs sajátot.","No workout plan yet. Pick a template or build your own.")}),btn(L("Terv összeállítása","Build a plan"),()=>{tab="p";render()},"p")),
-  btn(L("Szabad edzés terv nélkül","Free workout without a plan"),()=>start(null)),calendar(),pushCard(),backupCard()]}
+  btn(L("Szabad edzés terv nélkül","Free workout without a plan"),()=>start(null)),calendar(),pushCard(),garminSetup(),backupCard()]}
  return[h("h1",{textContent:active.name}),h("div",{className:"mut",textContent:date(active.date)+L(". Írd be a súlyt és az ismétlést, majd pipáld ki a sorozatot.",". Enter weight and reps, then tick the set.")}),
   active.ex.map((e,i)=>{const l=e.name&&last(e.name);return[e.group&&e.group!==active.ex[i-1]?.group&&h("h3",{textContent:e.group}),h("div",{className:"card"},
    h("div",{className:"row"},inp(e.name,v=>{e.name=v;saveActive()},{placeholder:L("Gyakorlat neve","Exercise name"),id:"ex"+i,ariaLabel:L("Gyakorlat neve","Exercise name")}),danger("ax"+i,L("Törlés","Delete"),()=>{active.ex.splice(i,1);saveActive(true)})),
@@ -616,7 +623,7 @@ function waterCard(){
     h("small",{className:"mut",textContent:liters(myWeight())+" kg × 35 ml"+(trained(key)?L(" + 0,5 L edzés"," + 0.5 L workout"):"")+(creatine?L(" + 0,5 L kreatin"," + 0.5 L creatine"):"")}))),
   h("div",{className:"adds"},[.25,.5,1].map(v=>btn("+"+liters(v)+" L",()=>add(v))),btn("−0"+L(",",".")+"25",()=>add(-.25),"q",{disabled:!drunk,ariaLabel:L("0,25 liter levonása","Remove 0.25 liters")})),
   btn((creatine?"✓ ":"")+(creatine?L("Kreatin bevéve","Creatine taken"):L("Kreatin: még nincs bevéve","Creatine: not taken yet")),()=>setDay(key,{creatine:creatine?0:5}),"creatine"+(creatine?" on":""),{ariaPressed:String(creatine)}),
-  h("label",{className:"sleep"},h("span",{className:"mut",textContent:L("Alvás (óra)","Sleep (hours)")}),inp(e.sleep??"",()=>{},{id:"day_sleep",className:"num",inputMode:"decimal",placeholder:"8",onchange:ev=>setDay(key,{sleep:Math.max(0,Math.min(24,num(ev.target.value)))})})),
+  h("label",{className:"sleep"},h("span",{className:"mut",textContent:L("Alvás (óra)","Sleep (hours)")}),inp(e.sleep??"",()=>{},{id:"day_sleep",className:"num",inputMode:"decimal",placeholder:"8",onchange:ev=>setDay(key,{sleep:Math.max(0,Math.min(24,num(ev.target.value))),sleepAuto:false})})),
   h("div",{className:"mut",textContent:L("A víz, a kreatin, az alvás és a Kalória fülön naplózott étel befolyásolja a regenerációt. A vízcél irányérték.","Water, creatine, sleep and the food logged on the Food tab affect recovery. The water goal is a guide value.")}))}
 
 function fatigue(){
@@ -1097,7 +1104,8 @@ function hero(day,eaten){
   h("div",{className:"row"},btn("‹",()=>step(1),"q",{ariaLabel:L("Előző nap","Previous day")}),h("h2",{textContent:foodBack?date(day):L("Mai nap","Today")}),btn("›",()=>step(-1),"q",{ariaLabel:L("Következő nap","Next day"),disabled:!foodBack})),
   svg,
   h("div",{className:"center"},big,h("div",{className:"caption",textContent:!goal?L("kcal eddig","kcal so far"):over?L("kcal-lal a cél felett","kcal over target"):L("kcal van még hátra","kcal left")}),
-   h("div",{className:"mut",textContent:goal?nice(Math.round(eaten.kcal))+" / "+nice(goal)+" kcal · "+goalName(targets.profile.goal):L("Állítsd be a célod, és látod, mennyi van hátra.","Set a target to see what's left.")})),
+   h("div",{className:"mut",textContent:goal?nice(Math.round(eaten.kcal))+" / "+nice(goal)+" kcal · "+goalName(targets.profile.goal):L("Állítsd be a célod, és látod, mennyi van hátra.","Set a target to see what's left.")}),
+   !foodBack&&gcfg&&garminToday()?.active!=null&&h("div",{className:"burned",textContent:"🔥 "+L("Ma elégetve (Garmin): ","Burned today (Garmin): ")+nice(Math.round(garminToday().active))+L(" aktív kcal"," active kcal")})),
   h("div",{className:"macrorow"},macro("protein",L("Fehérje","Protein"),"pr"),macro("carbs",L("Szénhidrát","Carbs"),"ch"),macro("fat",L("Zsír","Fat"),"ft")),
   btn(goal?L("🎯 Cél módosítása","🎯 Change target"):L("🎯 Cél beállítása","🎯 Set my target"),openGoal,goal?"":"p",{ariaExpanded:String(!!goalForm)}))}
 
@@ -1186,6 +1194,70 @@ function pushCard(){
    pushCode&&[note(L("Másold ki a kódot, és add hozzá a GitHubon GAINZ_PUSH nevű titokként. Ne küldd el senkinek.","Copy the code and add it on GitHub as a secret named GAINZ_PUSH. Don't share it.")),
     h("input",{id:"pushcode",readOnly:true,value:pushCode,ariaLabel:"GAINZ_PUSH"}),
     btn(L("Kód másolása","Copy code"),copyCode,"p")]])}
+
+/* ---- Garmin: a saját köztes kiszolgálón (Cloudflare Worker) át, csak olvasás ---- */
+/* a beállítás és a gyorsítótár szándékosan nincs benne a mentésfájlban */
+const stored=k=>{try{return JSON.parse(localStorage.getItem(k))||null}catch(e){return null}};
+const keep=(k,v)=>{try{v?localStorage.setItem(k,JSON.stringify(v)):localStorage.removeItem(k)}catch(e){}};
+let gcfg=stored("gainz-garmin"),gdata=stored("gainz-garmin-data"),gerr="",gbusy=false,gasked=0,gform={url:"",pass:""},gopen=false;
+const garminToday=()=>gdata&&gdata.day===dayKey(Date.now())?gdata:null;
+/* az első egyező nevű szám, bármilyen mélyen van a válaszban */
+function findNumber(obj,names){
+ if(!obj||typeof obj!=="object")return null;
+ for(const n of names)if(typeof obj[n]==="number")return obj[n];
+ for(const v of Object.values(obj)){const x=findNumber(v,names);if(x!==null)return x}
+ return null}
+const keyNames=(obj,out=new Set())=>{if(obj&&typeof obj==="object")for(const[k,v]of Object.entries(obj)){if(!Array.isArray(obj))out.add(k);keyNames(v,out)}return out};
+async function loadGarmin(force){
+ if(!gcfg||gbusy||!base||(!force&&Date.now()-gasked<3e5))return;
+ gbusy=true;gasked=Date.now();const day=dayKey(Date.now());
+ try{
+  const res=await fetch(gcfg.url+"?date="+day,{headers:{Authorization:"Bearer "+gcfg.pass}}),data=await res.json();
+  if(!res.ok){const m=String(data.error||res.status);
+   throw new Error(m==="password"?L("A jelszó nem egyezik a Cloudflare-ben lévővel.","The password doesn't match the one in Cloudflare.")
+    :m==="setup"?L("A Cloudflare-ben hiányzik a GARMIN_KEY vagy a GAINZ_PASS titok.","GARMIN_KEY or GAINZ_PASS is missing in Cloudflare.")
+    :/^token (401|403)/.test(m)?L("A Garmin nem fogadta el a kulcsot. Lehet, hogy lejárt.","Garmin rejected the key. It may have expired.")
+    :L("Garmin hiba: ","Garmin error: ")+m)}
+  const sleepSec=findNumber(data.sleep,["sleepTimeSeconds","totalSleepSeconds","totalSleepTimeSeconds","sleepTimeInSeconds","sleepingSeconds"]);
+  gdata={day,at:Date.now(),active:findNumber(data.daily,["activeKilocalories","activeCalories"]),total:findNumber(data.daily,["totalKilocalories","totalCalories"]),
+   steps:findNumber(data.daily,["totalSteps","steps"]),sleep:sleepSec?Math.round(sleepSec/360)/10:null};
+  gdata.fields=gdata.active===null&&gdata.total===null&&gdata.steps===null?[...keyNames(data)].slice(0,60).join(", "):"";
+  keep("gainz-garmin-data",gdata);gerr="";
+  /* az alvás a regenerációhoz is bekerül, ha nem írtad be kézzel */
+  const e={...daily[day]};
+  if(gdata.sleep&&(e.sleep===undefined||e.sleepAuto)&&e.sleep!==gdata.sleep){e.sleep=gdata.sleep;e.sleepAuto=true;daily[day]=e;
+   const copy=JSON.parse(JSON.stringify(daily));write(()=>store.doc(base+"/daily").set({days:copy}))}
+ }catch(e){gerr=e.name==="TypeError"||e.name==="SyntaxError"?L("Nem érem el a kiszolgálót. Ellenőrizd a címet és az internetet.","Can't reach the server. Check the address and your connection."):e.message}
+ gbusy=false;if(!active&&!document.activeElement?.matches("input,select,textarea"))render()}
+function garminCard(){
+ if(!gcfg)return null;
+ const d=garminToday(),value=(v,unit)=>v===null||v===undefined?"–":nice(Math.round(v*10)/10)+unit;
+ const cell=(icon,label,v)=>h("div",null,h("span",{textContent:icon,"aria-hidden":"true"}),h("b",{textContent:v}),h("small",{className:"mut",textContent:label}));
+ return h("div",{className:"card garmin"},
+  h("div",{className:"row"},h("h2",{textContent:L("Garmin ma","Garmin today")}),btn(gbusy?"…":"↻",()=>loadGarmin(true),"q",{ariaLabel:L("Frissítés","Refresh"),disabled:gbusy})),
+  h("div",{className:"gstats"},cell("🔥",L("aktív kcal","active kcal"),value(d?.active,"")),cell("⚡",L("összes kcal","total kcal"),value(d?.total,"")),cell("👟",L("lépés","steps"),value(d?.steps,"")),cell("😴",L("alvás","sleep"),value(d?.sleep,L(" ó"," h")))),
+  gerr&&h("div",{role:"alert",style:"color:var(--bad)",textContent:gerr}),
+  d?.fields&&h("div",{className:"mut",textContent:L("A válaszban nem találtam az adatokat. Küldj erről képernyőfotót: ","I couldn't find the data. Send a screenshot of this: ")+d.fields}),
+  d&&h("small",{className:"mut",textContent:L("Frissítve: ","Updated: ")+new Date(d.at).toLocaleTimeString(LOC(),{hour:"2-digit",minute:"2-digit"})+L(". Az óra szinkronja után pontos.",". Accurate after your watch syncs.")}))}
+function makePassword(){
+ gform.pass=b64(crypto.getRandomValues(new Uint8Array(24)));gopen=true;render()}
+function connectGarmin(){
+ const url=gform.url.trim().replace(/\/+$/,""),pass=gform.pass.trim();
+ if(!/^https:\/\/[^\s?#]+\.[^\s?#]+$/.test(url)){say(L("Írd be a Worker címét (https://…workers.dev).","Enter the Worker address (https://…workers.dev)."));return}
+ if(pass.length<20){say(L("Készíts jelszót, és ugyanazt add meg a Cloudflare-ben is.","Make a password and use the same one in Cloudflare."));return}
+ gcfg={url,pass};keep("gainz-garmin",gcfg);gerr="";say("");gopen=false;render();loadGarmin(true);scrollTo(0,0)}
+function garminSetup(){
+ const field=(label,el)=>h("label",null,h("span",{className:"mut",textContent:label}),el);
+ return h("div",{className:"card"},h("h2",{textContent:"Garmin"}),
+  gcfg?[h("div",{className:"mut",textContent:L("Összekötve. A beállítás nincs benne a mentésfájlban.","Connected. These settings aren't included in backups.")}),
+    danger("garmin",L("Kapcsolat törlése","Disconnect"),()=>{gcfg=gdata=null;gerr="";gform={url:"",pass:""};keep("gainz-garmin",null);keep("gainz-garmin-data",null)})]
+  :!gopen?btn(L("Garmin összekötése","Connect Garmin"),()=>{gopen=true;render()})
+  :[h("div",{className:"mut",textContent:L("1. Készíts jelszót, és másold a Cloudflare GAINZ_PASS titkába. 2. Írd be a Worker címét.","1. Make a password and copy it into the GAINZ_PASS secret in Cloudflare. 2. Enter the Worker address.")}),
+    btn(L("Jelszó készítése","Make a password"),makePassword),
+    field(L("Jelszó","Password"),inp(gform.pass,v=>gform.pass=v,{id:"gpass",autocomplete:"off",autocapitalize:"off"})),
+    gform.pass&&btn(L("Jelszó másolása","Copy password"),ev=>{navigator.clipboard.writeText(gform.pass).then(()=>ev.target.textContent=L("Kimásolva","Copied"),()=>document.getElementById("gpass").select())}),
+    field(L("Worker címe","Worker address"),inp(gform.url,v=>gform.url=v,{id:"gurl",inputMode:"url",autocapitalize:"off",placeholder:"https://….workers.dev"})),
+    btn(L("Összekötés","Connect"),connectGarmin,"p")])}
 
 /* ---- szintek és jelvények: mindent a meglévő adatokból számol ---- */
 const RANKS=[[1,"Újonc","Rookie","#9fb4d8"],[5,"Vasgyúró","Iron Lifter","#c6ff3d"],[10,"Gépállat","Machine","#3de8ff"],[20,"Bestia","Beast","#ff7ad9"],[30,"Legenda","Legend","#ffc53d"]];
@@ -1302,7 +1374,7 @@ function render(){
   if(p.exists)plan=JSON.parse(JSON.stringify(p.data()));
   if(a.exists&&a.data().w)active=JSON.parse(JSON.stringify(a.data().w));
   log=l.docs.map(d=>d.data());
-  say("");render();
+  say("");render();loadGarmin(true);
  }catch(e){say(L("Nem sikerült betölteni az adataidat. Zárd be, és nyisd meg újra az appot.","Couldn't load your data. Close the app and open it again."));$("view").replaceChildren()}
 })();
 }
