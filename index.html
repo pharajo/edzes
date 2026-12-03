@@ -1115,7 +1115,7 @@ function hero(day,eaten){
   svg,
   h("div",{className:"center"},big,h("div",{className:"caption",textContent:!goal?L("kcal eddig","kcal so far"):over?L("kcal-lal a cél felett","kcal over target"):L("kcal van még hátra","kcal left")}),
    h("div",{className:"mut",textContent:goal?nice(Math.round(eaten.kcal))+" / "+nice(goal)+" kcal · "+goalName(targets.profile.goal):L("Állítsd be a célod, és látod, mennyi van hátra.","Set a target to see what's left.")}),
-   !foodBack&&gcfg&&garminToday()?.active!=null&&h("div",{className:"burned",textContent:"🔥 "+L("Ma elégetve (Garmin): ","Burned today (Garmin): ")+nice(Math.round(garminToday().active))+L(" aktív kcal"," active kcal")})),
+   !foodBack&&gcfg&&garminToday()?.total!=null&&h("div",{className:"burned",textContent:"🔥 "+L("Ma elégetve (Garmin): ","Burned today (Garmin): ")+nice(Math.round(garminToday().total))+L(" összes kcal"," total kcal")})),
   h("div",{className:"macrorow"},macro("protein",L("Fehérje","Protein"),"pr"),macro("carbs",L("Szénhidrát","Carbs"),"ch"),macro("fat",L("Zsír","Fat"),"ft")),
   btn(goal?L("🎯 Cél módosítása","🎯 Change target"):L("🎯 Cél beállítása","🎯 Set my target"),openGoal,goal?"":"p",{ariaExpanded:String(!!goalForm)}))}
 
