@@ -114,6 +114,19 @@ video{width:100%;max-height:280px;object-fit:cover;border-radius:12px;background
 .scene{perspective:500px;flex:none}
 .plate{width:86px;height:86px;border-radius:50%;display:grid;place-items:center;font:700 italic 22px "Barlow Condensed",var(--f);color:var(--on);background:radial-gradient(circle,#0b0d14 0 9px,var(--acc) 10px 27px,#8fbd1f 28px 31px,var(--acc) 32px);box-shadow:3px 3px 0 #668a12,6px 6px 0 #4c680d,0 14px 24px #000a;animation:spin 5s ease-in-out infinite}
 .plate span{transform:translateY(-22px);font-size:17px}
+.hero>div{min-width:0}
+.weekflame{flex:none;width:116px;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;box-shadow:none;padding:0;line-height:1.15}
+.weekflame svg{width:106px;height:106px;overflow:visible}
+.weekflame .track,.weekflame .fill{fill:none;stroke-width:9;stroke-linecap:round}
+.weekflame .track{stroke:#ffffff14}.weekflame .fill{stroke:var(--acc);filter:drop-shadow(0 0 6px #c6ff3d99);animation:ringin 1s ease-out}
+@keyframes ringin{from{stroke-dasharray:0 100}}
+.flame{transform-origin:50px 106px;animation:flicker 1.6s ease-in-out infinite;filter:drop-shadow(0 0 9px #ff7a1a99)}
+.flame .outer{fill:#ff6a1f}.flame .inner{fill:#ffc53d}
+@keyframes flicker{0%,100%{transform:scale(1) skewX(0)}30%{transform:scale(1.04,1.08) skewX(2deg)}65%{transform:scale(.97,.96) skewX(-2deg)}}
+.weekflame text{font:italic 700 30px "Barlow Condensed",var(--f);text-anchor:middle;fill:#fff;stroke:#7a2500;stroke-width:3;paint-order:stroke}
+.weekflame b{font-size:13px}.weekflame small{font-size:11px;color:var(--mut)}
+.weekflame.gold .fill{stroke:#ffc53d;filter:drop-shadow(0 0 9px #ffc53dcc)}.weekflame.gold b{color:#ffc53d}
+.weekflame.cold .flame{animation:none;filter:grayscale(1);opacity:.45}
 @keyframes spin{0%,100%{transform:rotateY(-35deg) rotateX(8deg)}50%{transform:rotateY(35deg) rotateX(-8deg)}}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;font-size:13px}
 .cal button{min-height:38px;padding:0;border:0;border-radius:8px;background:#0f121c;min-width:0;box-shadow:none}
@@ -432,9 +445,27 @@ function finish(){
   if(changed)savePlan();
   active=null;saveActive(true);tab="e";render();scrollTo(0,0);party(gains)})}
 
+/* heti láng: a kör a heti 3 edzéssel telik, a szám a megszakítás nélküli sikeres hetek száma */
+const WEEK_GOAL=3;
+const trainingDays=week=>new Set(log.filter(s=>s.date>=week&&s.date<week+7.5*DAY&&weekOf(s.date)===week).map(s=>midnight(s.date).getTime())).size;
+function currentStreak(){
+ const back=w=>weekOf(w-3*DAY),now=weekStart();let w=now,run=0;
+ /* a folyó hét még nem törheti meg a sorozatot */
+ if(trainingDays(now)>=WEEK_GOAL)run=1;
+ for(w=back(now);trainingDays(w)>=WEEK_GOAL;w=back(w))run++;
+ return run}
+const FLAME="M50 4C54 22 78 34 80 62C83 90 66 106 50 106C32 106 17 92 19 68C20 54 28 46 32 36C35 46 39 51 45 52C39 34 42 17 50 4Z";
+function weekFlame(){
+ const done=trainingDays(weekStart()),streak=currentStreak(),full=done>=WEEK_GOAL,pct=Math.min(1,done/WEEK_GOAL);
+ const el=h("button",{type:"button",className:"weekflame"+(full?" gold":"")+(done||streak?"":" cold"),onclick:()=>{showBadges=true;render();scrollTo(0,0)},
+  ariaLabel:L("Heti edzés: "+done+" / "+WEEK_GOAL+", sorozat: "+streak+" hét","This week: "+done+" of "+WEEK_GOAL+" workouts, streak: "+streak+" weeks")});
+ el.innerHTML=`<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52" pathLength="100"/><circle class="fill" cx="60" cy="60" r="52" pathLength="100" transform="rotate(-90 60 60)" style="stroke-dasharray:${pct*100} 100;opacity:${pct?1:0}"/>
+<g transform="translate(27 14) scale(.66)"><g class="flame"><path class="outer" d="${FLAME}"/><path class="inner" d="${FLAME}" transform="translate(22 46) scale(.56)"/></g></g><text x="60" y="76">${streak}</text></svg>`;
+ el.append(h("b",{textContent:done+" / "+WEEK_GOAL+L(" a héten"," this week")}),h("small",{textContent:streak?L(streak+" hetes sorozat",streak+"-week streak"):L("indítsd el a sorozatot","start your streak")}));
+ return el}
 function vWorkout(){
- if(!active){const week=log.filter(s=>s.date>=weekStart()).length;
-  return[h("div",{className:"hero"},h("div",null,h("h1",{textContent:L("Mai edzés","Today's workout")}),h("div",{textContent:MSG[lang][Math.floor(Date.now()/DAY)%2?7:5]}),h("div",{className:"mut",textContent:L("Ezen a héten: ","Workouts this week: ")+week+L(" edzés","")})),h("div",{className:"scene"},h("div",{className:"plate"},h("span",{textContent:"20"})))),
+ if(!active){
+  return[h("div",{className:"hero"},h("div",null,h("h1",{textContent:L("Mai edzés","Today's workout")}),h("div",{textContent:MSG[lang][Math.floor(Date.now()/DAY)%2?7:5]})),weekFlame()),
   /* a Testsúly fül három kártyája a figura fölött; koppintásra a részletekhez visz */
   h("div",{className:"tiles"},METRICS.map(m=>{const t=tile(m);t.classList.remove("sel");t.onclick=()=>{bodyMetric=m[0];tab="b";render();scrollTo(0,0)};return t})),
   bodyCard(),
