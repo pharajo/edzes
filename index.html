@@ -58,7 +58,7 @@ nav button[aria-current="true"]{color:var(--acc);font-weight:700;box-shadow:inse
 svg{width:100%;height:auto}
 select{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:44px;width:100%}
 /* vagány, egyféle sötét megjelenés */
-:root,:root[data-theme="light"],:root[data-theme="dark"]{--bg:#0b0d14;--card:#161a27;--fg:#f2f4fb;--mut:#9ca5bd;--line:#2c3348;--acc:#c6ff3d;--on:#10140a;--ok:#3dff9a;--okbg:#0f3326;--bad:#ff7d86;--f:Barlow,system-ui,sans-serif;color-scheme:dark}
+:root,:root:not([data-theme="light"]),:root[data-theme="light"],:root[data-theme="dark"]{--bg:#0b0d14;--card:#161a27;--fg:#f2f4fb;--mut:#9ca5bd;--line:#2c3348;--acc:#c6ff3d;--on:#10140a;--ok:#3dff9a;--okbg:#0f3326;--bad:#ff7d86;--f:Barlow,system-ui,sans-serif;color-scheme:dark}
 body{background:radial-gradient(90% 40% at 80% 0,#2a2466 0,transparent 70%),var(--bg);background-color:var(--bg)}
 h1,h2,.big{font-family:"Barlow Condensed",var(--f);font-style:italic;text-transform:uppercase;letter-spacing:.02em}
 h1{font-size:36px;line-height:1}h2{font-size:21px}
@@ -1220,7 +1220,7 @@ function readGarmin(data){
   sleep:sleepSec?Math.round(sleepSec/360)/10:null};
  /* ha valami hiányzik, mutatjuk a válasz idevágó részét (azonosítók nélkül) */
  const part={movement:findKey(data.daily,"movement"),calories:findKey(data.daily,"calories"),sleepTimeSeconds:findKey(data.sleep,"sleepTimeSeconds")};
- out.fields=[out.active,out.total,out.steps,out.sleep].includes(null)?JSON.stringify(part,(k,v)=>/uuid|userprofile|^id$/i.test(k)?undefined:v===undefined?"-":v).slice(0,600):"";
+ out.fields=[out.active,out.total,out.steps].every(v=>v===null)?JSON.stringify(part,(k,v)=>/uuid|userprofile|^id$/i.test(k)?undefined:v===undefined?"-":v).slice(0,600):"";
  return out}
 async function loadGarmin(force){
  if(!gcfg||gbusy||!base||(!force&&Date.now()-gasked<3e5))return;
@@ -1249,6 +1249,7 @@ function garminCard(){
   h("div",{className:"gstats"},cell("🔥",L("aktív kcal","active kcal"),value(d?.active,"")),cell("⚡",L("összes kcal","total kcal"),value(d?.total,"")),cell("👟",L("lépés","steps"),value(d?.steps,"")),cell("😴",L("alvás","sleep"),value(d?.sleep,L(" ó"," h")))),
   gerr&&h("div",{role:"alert",style:"color:var(--bad)",textContent:gerr}),
   d?.fields&&h("div",{className:"mut",style:"overflow-wrap:anywhere;font-size:12px",textContent:L("Valamelyik adat hiányzik. Ha a Garmin Connectben látod, küldj erről képernyőfotót: ","Some data is missing. If Garmin Connect shows it, send a screenshot of this: ")+d.fields}),
+  d&&d.sleep===null&&h("small",{className:"mut",textContent:L("Alvásadat mára még nem érkezett a Garmintól.","No sleep data from Garmin for today yet.")}),
   d&&h("small",{className:"mut",textContent:L("Frissítve: ","Updated: ")+new Date(d.at).toLocaleTimeString(LOC(),{hour:"2-digit",minute:"2-digit"})+L(". Az óra szinkronja után pontos.",". Accurate after your watch syncs.")}))}
 function makePassword(){
  gform.pass=b64(crypto.getRandomValues(new Uint8Array(24)));gopen=true;keep("gainz-garmin-form",gform);render()}
