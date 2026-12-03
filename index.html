@@ -78,6 +78,8 @@ video{width:100%;max-height:280px;object-fit:cover;border-radius:12px;background
 .macros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .macros div{display:flex;flex-direction:column;background:#0f121c;border-radius:10px;padding:6px 10px}
 .macros b{font-size:20px;font-variant-numeric:tabular-nums}.macros .kcal b{color:var(--acc);font-size:24px}.macros .protein b{color:var(--ok)}
+.acts{display:flex;align-items:center;gap:2px;flex:none}.entry>div.acts{overflow-wrap:normal}.acts button{min-width:40px}.acts .add{font-size:22px;color:var(--acc)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.seg [aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:700}
 .entry{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:8px}.entry>div{min-width:0;overflow-wrap:anywhere}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;align-items:end;font-size:12px}
 .week div{display:flex;flex-direction:column;align-items:center;gap:3px}.week i{width:70%;background:var(--acc);border-radius:4px 4px 0 0}
@@ -711,11 +713,13 @@ function setLang(v){
 /* [kulcs, magyar, angol, egység] */
 const MACROS=[["kcal","Kalória","Calories","kcal"],["protein","Fehérje","Protein","g"],["carbs","Szénhidrát","Carbs","g"],["sugar","ebből cukor","of which sugar","g"],["fat","Zsír","Fat","g"],["satfat","ebből telített","of which saturated","g"],["fiber","Rost","Fiber","g"],["salt","Só","Salt","g"]];
 const AI_MODEL="claude-haiku-5-5",KEY="gainz-ai-key";
-let foods=[],foodBack=0,drafts=[],draftNote="",foodText="",busy="",scan=null,barcode="";
+let foods=[],saved=[],foodBack=0,drafts=[],draftNote="",foodText="",busy="",scan=null,barcode="";
 const aiKey=()=>{try{return localStorage.getItem(KEY)||""}catch(e){return""}};
 const foodDay=()=>{const d=midnight(Date.now());d.setDate(d.getDate()-foodBack);return d};
 const known=v=>v!==""&&v!==null&&v!==undefined&&isFinite(num(v))&&num(v)>=0;
-const amount=(d,k)=>known(d.per100[k])?Math.round(num(d.per100[k])*num(d.grams))/100:null;
+/* d.whole: a beírt értékek az egész adagra szólnak, nem 100 g-ra */
+const amount=(d,k)=>known(d.per100[k])?Math.round(num(d.per100[k])*(d.whole?100:num(d.grams)))/100:null;
+const weight=f=>f.grams?nice(f.grams)+" g":L("1 adag","1 portion");
 const total=(list,k)=>Math.round(list.reduce((a,f)=>a+(f[k]||0),0)*10)/10;
 const show=(v,unit)=>v===null?"–":nice(unit==="kcal"?Math.round(v):Math.round(v*10)/10)+" "+unit;
 const newDraft=(name,grams,per100,src)=>({name,grams,per100:per100||{},src});
@@ -732,12 +736,43 @@ function saveFood(entry){
  while(foods.some(f=>f.date===entry.date))entry.date+=1;
  return write(()=>store.doc(base+"/food/entries/f"+entry.date).set(entry)).then(ok=>{if(ok){foods.push(entry);foods.sort((a,b)=>b.date-a.date);syncDaily(midnight(entry.date).getTime());render()}return ok})}
 const stamp=()=>foodBack?foodDay().getTime()+432e5:Date.now();
-async function saveDraft(d){
- if(num(d.grams)<=0){say(L("Add meg, hány grammot ettél.","Enter how many grams you ate."));return}
- if(!MACROS.some(([k])=>known(d.per100[k]))){say(L("Adj meg legalább egy tápértéket.","Enter at least one nutrition value."));return}
- const entry={date:stamp(),name:d.name.trim()||L("Étel","Food"),grams:num(d.grams),src:d.src};
+function draftValues(d){
+ if(!d.whole&&num(d.grams)<=0){say(L("Add meg, hány grammot ettél.","Enter how many grams you ate."));return null}
+ if(!MACROS.some(([k])=>known(d.per100[k]))){say(L("Adj meg legalább egy tápértéket.","Enter at least one nutrition value."));return null}
+ const entry={name:d.name.trim()||L("Étel","Food"),grams:Math.max(0,num(d.grams)),src:d.src};
  for(const[k]of MACROS)entry[k]=amount(d,k);
- if(await saveFood(entry)){drafts=drafts.filter(x=>x!==d);if(!drafts.length)draftNote="";render()}}
+ return entry}
+const dropDraft=d=>{drafts=drafts.filter(x=>x!==d);if(!drafts.length)draftNote=""};
+async function saveDraft(d){
+ const entry=draftValues(d);if(!entry)return;
+ if(await saveFood({date:stamp(),...entry})){dropDraft(d);render()}}
+
+/* --- saját ételek: egyszer elmented, utána egy koppintás --- */
+const savedAs=name=>saved.find(f=>f.name.toLowerCase()===name.toLowerCase());
+async function keepFood(f){
+ const old=savedAs(f.name),item={...f,date:old?old.date:Date.now()};
+ while(!old&&saved.some(x=>x.date===item.date))item.date+=1;
+ const ok=await write(()=>store.doc(base+"/food/saved/s"+item.date).set(item));
+ if(ok){saved=[item,...saved.filter(x=>x!==old)];render()}return ok}
+function forgetFood(f){write(()=>store.doc(base+"/food/saved/s"+f.date).delete()).then(ok=>{if(ok){saved=saved.filter(x=>x!==f);render()}})}
+function editSaved(f){
+ const whole=!f.grams,values={};
+ for(const[k]of MACROS)values[k]=f[k]===null?"":Math.round((whole?f[k]:f[k]/f.grams*100)*100)/100;
+ drafts=[{...newDraft(f.name,whole?"":f.grams,values,f.src),whole}];draftNote="";say("");render();
+ document.querySelector(".draft")?.scrollIntoView({block:"start"})}
+function addManual(){
+ drafts.unshift({...newDraft("","",{},"manual"),whole:true});say("");render();
+ document.querySelector(".draft")?.scrollIntoView({block:"start"})}
+function savedCard(){
+ const sorted=[...saved].sort((a,b)=>a.name.localeCompare(b.name,LOC()));
+ return h("div",{className:"card"},h("h2",{textContent:L("Saját ételeim","My foods")}),
+  !sorted.length&&h("div",{className:"mut",textContent:L("Amit gyakran eszel, mentsd el: a ☆ gombbal a napi listából, vagy űrlapon a „Mentés a saját ételeim közé” gombbal.","Save what you eat often: tap ☆ in the day's list, or use “Save to my foods” on the form.")}),
+  sorted.map(f=>h("div",{className:"entry"},h("div",null,h("b",{textContent:f.name}),
+     h("div",{className:"mut",textContent:weight(f)+" · "+show(f.kcal,"kcal")+" · "+L("F ","P ")+show(f.protein,"g")})),
+    h("div",{className:"acts"},btn("+",()=>saveFood({...f,date:stamp()}),"add",{ariaLabel:L("Hozzáadás: ","Add: ")+f.name}),
+     btn("✎",()=>editSaved(f),"q",{ariaLabel:L("Módosítás: ","Edit: ")+f.name}),
+     danger("saved"+f.date,"×",()=>forgetFood(f))))),
+  sorted.length>0&&h("div",{className:"mut",textContent:L("+ a fent kiválasztott naphoz adja. ✎ más mennyiséghez vagy javításhoz.","+ adds it to the day selected above. ✎ changes the amount or values.")}))}
 function removeFood(f){write(()=>store.doc(base+"/food/entries/f"+f.date).delete()).then(ok=>{if(ok){foods=foods.filter(x=>x!==f);syncDaily(midnight(f.date).getTime());render()}})}
 
 /* --- AI --- */
@@ -829,12 +864,16 @@ function draftCard(d,i){
  const field=(label,el)=>h("label",null,h("span",{className:"mut",textContent:label}),el);
  return h("div",{className:"card draft"},
   field(L("Név","Name"),inp(d.name,v=>d.name=v,{id:"dn"+i})),
-  field(L("Mennyit ettél (g vagy ml)","How much you ate (g or ml)"),inp(d.grams,v=>{d.grams=v;update()},{id:"dg"+i,className:"num",inputMode:"decimal"})),
+  d.src==="manual"&&h("div",{className:"seg"},[[true,L("Az egész adagra","Whole portion")],[false,L("100 g-ra","Per 100 g")]].map(([v,t])=>btn(t,()=>{d.whole=v;render()},"",{ariaPressed:String(!!d.whole===v)}))),
+  field(d.whole?L("Adag súlya grammban (nem kötelező)","Portion weight in grams (optional)"):L("Mennyit ettél (g vagy ml)","How much you ate (g or ml)"),inp(d.grams,v=>{d.grams=v;update()},{id:"dg"+i,className:"num",inputMode:"decimal"})),
   sum,sub,
-  h("div",{className:"mut",textContent:L("Értékek 100 g-ra (javíthatod):","Values per 100 g (you can edit):")}),
+  h("div",{className:"mut",textContent:d.whole?L("Az egész adag értékei:","Values for the whole portion:"):L("Értékek 100 g-ra (javíthatod):","Values per 100 g (you can edit):")}),
   h("div",{className:"vals"},MACROS.map(([k,hu,en,u])=>field(L(hu,en)+" "+u,inp(d.per100[k]??"",v=>{d.per100[k]=v;update()},{id:`d${k}${i}`,className:"num",inputMode:"decimal"})))),
   btn(L("Hozzáadás a naphoz","Add to the day"),()=>saveDraft(d),"p"),
-  btn(L("Elvetés","Discard"),()=>{drafts=drafts.filter(x=>x!==d);if(!drafts.length)draftNote="";render()},"q"))}
+  btn(savedAs(d.name.trim())?L("Saját étel frissítése","Update my food"):L("Mentés a saját ételeim közé","Save to my foods"),async()=>{
+   if(!d.name.trim()){say(L("Adj nevet az ételnek.","Give the food a name."));return}
+   const entry=draftValues(d);if(entry&&await keepFood(entry)){say("");const b=document.getElementById("keep"+i);if(b)b.textContent=L("Elmentve ✓","Saved ✓")}},"",{id:"keep"+i}),
+  btn(L("Elvetés","Discard"),()=>{dropDraft(d);render()},"q"))}
 function weekCard(){
  const days=Array.from({length:7},(_,i)=>{const d=midnight(Date.now());d.setDate(d.getDate()-6+i);const list=foods.filter(f=>midnight(f.date).getTime()===d.getTime());return{d,kcal:total(list,"kcal"),protein:total(list,"protein")}});
  const max=Math.max(...days.map(x=>x.kcal),1);
@@ -861,9 +900,11 @@ function vFood(){
    h("div",{className:"macros"},MACROS.map(([k,hu,en,u])=>h("div",{className:k},h("span",{className:"mut",textContent:L(hu,en)}),h("b",{textContent:show(list.length&&list.every(f=>f[k]===null)?null:total(list,k),u)}),goal[k]&&h("small",{className:"mut",textContent:L("irány: ","guide: ")+nice(goal[k])+" "+u}),
      list.some(f=>f[k]===null)&&h("small",{className:"mut",textContent:L("hiányos adat","incomplete data")})))),
    list.map(f=>h("div",{className:"entry"},h("div",null,h("b",{textContent:f.name}),
-     h("div",{className:"mut",textContent:nice(f.grams)+" g · "+show(f.kcal,"kcal")+" · "+L("F ","P ")+show(f.protein,"g")+" · "+L("Sz ","C ")+show(f.carbs,"g")+" · "+L("Zs ","F ")+show(f.fat,"g")})),
-     danger("food"+f.date,"×",()=>removeFood(f)))),
+     h("div",{className:"mut",textContent:weight(f)+" · "+show(f.kcal,"kcal")+" · "+L("F ","P ")+show(f.protein,"g")+" · "+L("Sz ","C ")+show(f.carbs,"g")+" · "+L("Zs ","F ")+show(f.fat,"g")})),
+     h("div",{className:"acts"},btn(savedAs(f.name)?"★":"☆",()=>{const{date,...rest}=f;keepFood(rest)},"q",{ariaLabel:L("Mentés a saját ételeim közé","Save to my foods")}),
+      danger("food"+f.date,"×",()=>removeFood(f))))),
    !list.length&&h("div",{className:"mut",textContent:L("Erre a napra még nincs étel.","No food logged for this day yet.")})),
+  savedCard(),
   h("div",{className:"card"},h("h2",{textContent:L("Étel hozzáadása","Add food")}),
    photo(L("Étel fotózása","Photograph food"),"meal",true),
    photo(L("Címke fotózása","Photograph a label"),"label"),
@@ -872,12 +913,12 @@ function vFood(){
    scan?[scan.video,h("div",{className:"mut",textContent:L("Tartsd a vonalkódot a kamera elé.","Hold the barcode in front of the camera.")}),btn(L("Kamera leállítása","Stop camera"),()=>{stopScan();render()},"q")]:btn(L("Vonalkód szkennelése","Scan a barcode"),startScan,"",{disabled:!!busy}),
    codePhoto(),
    h("div",{className:"row"},inp(barcode,v=>barcode=v,{id:"barcode",inputMode:"numeric",placeholder:L("Vonalkód száma","Barcode number"),ariaLabel:L("Vonalkód száma","Barcode number")}),btn(L("Keresés","Search"),()=>lookup(barcode),"",{disabled:!!busy})),
-   btn(L("Kézi bevitel","Enter manually"),()=>{drafts.push(newDraft("",100,{},"manual"));render()},"q"),
+   btn(L("Saját kezű bevitel","Type it myself"),addManual),
    h("div",{className:"mut",textContent:L("Az étel a fent kiválasztott naphoz kerül. A fotós becslés tévedhet, ellenőrizd a grammot.","Food is added to the day selected above. Photo estimates can be wrong; check the grams.")})),
   busy&&h("div",{className:"card",role:"status",textContent:busy}),
   draftNote&&h("div",{className:"mut",textContent:draftNote}),
   drafts.map(draftCard),
-  recent.length>0&&h("div",{className:"card"},h("h2",{textContent:L("Újra ugyanaz","Same again")}),recent.map(f=>btn("+ "+f.name+" ("+nice(f.grams)+" g)",()=>saveFood({...f,date:stamp()})))),
+  recent.length>0&&h("div",{className:"card"},h("h2",{textContent:L("Újra ugyanaz","Same again")}),recent.map(f=>btn("+ "+f.name+" ("+weight(f)+")",()=>saveFood({...f,date:stamp()})))),
   weekCard(),
   h("div",{className:"mut",textContent:L("A napi kalória, fehérje és szénhidrát bekerül a regenerációs mezőkbe. A mai nap csak holnaptól számít, hogy a félkész nap ne lassítsa.","Daily calories, protein and carbs fill the recovery fields. Today counts from tomorrow, so a half-logged day doesn't slow recovery.")}),
   keyCard()]}
@@ -948,6 +989,7 @@ function render(){
   store=db;const b="data/users/"+uid;
   const [st,dl,w,p,a,l]=await Promise.all([db.doc(b+"/settings").get(),db.doc(b+"/daily").get(),db.doc(b+"/body").get(),db.doc(b+"/plan").get(),db.doc(b+"/active").get(),db.collection(b+"/log/sessions").orderBy("date","desc").limit(1000).get()]);
   foods=(await db.collection(b+"/food/entries").orderBy("date","desc").get()).docs.map(d=>d.data());
+  saved=(await db.collection(b+"/food/saved").orderBy("date","desc").get()).docs.map(d=>d.data());
   base=b;
   if(st.exists&&st.data().lang)lang=st.data().lang==="en"?"en":"hu";
   if(dl.exists)daily=JSON.parse(JSON.stringify(dl.data().days||{}));
