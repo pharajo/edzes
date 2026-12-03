@@ -18,7 +18,7 @@ async function main() {
   const list = messages[code.lang === "en" ? "en" : "hu"];
   const body = list[Math.floor(Math.random() * list.length)];
   try {
-    await webpush.sendNotification(code.subscription, JSON.stringify({ title: "Gainz", body }), { TTL: 3600 });
+    await webpush.sendNotification(code.subscription, JSON.stringify({ title: code.lang === "en" ? "Quick boost ⚡" : "Egy kis löket ⚡", body }), { TTL: 3600 });
     console.log("Elküldve.");
   } catch (e) {
     throw new Error("A küldés nem sikerült, kód: " + (e.statusCode || "ismeretlen") +
