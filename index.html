@@ -135,6 +135,20 @@ h3{margin:6px 0 0;font:italic 700 18px "Barlow Condensed",var(--f);text-transfor
 .cube i{display:grid;place-items:center;width:26px;height:26px;border-radius:7px;font-style:normal;font-size:14px;color:#06210f;background:linear-gradient(145deg,#8dffc4,#22c576);box-shadow:2px 2px 0 #17794a,4px 4px 0 #0e5232,0 0 16px #3dff9a77;animation:tilt 2.4s ease-in-out infinite}
 @keyframes tilt{0%,100%{transform:rotateY(-35deg) rotateX(10deg)}50%{transform:rotateY(35deg) translateY(-3px)}}
 .man{width:100%;max-width:320px;height:auto;aspect-ratio:8/11;align-self:center;touch-action:pan-y;cursor:grab}
+.water{background:radial-gradient(80% 50% at 20% 30%,#2f8bff26,transparent 70%),linear-gradient(165deg,#1a2340,#0f121c)}
+.waterrow{display:flex;align-items:center;gap:16px}
+.bottle{flex:none;width:100px}.bottle svg{display:block;overflow:visible}
+.glass{fill:none;stroke:#bfe4ff;stroke-width:2.2;filter:drop-shadow(0 0 5px #5cc8ff88)}.cap{fill:#5cc8ff}.shine{stroke:#ffffff55;stroke-width:3;stroke-linecap:round;fill:none}
+.level{transition:transform .9s cubic-bezier(.2,.8,.2,1)}.wave{fill:url(#waterg);animation:wave 2.6s linear infinite}.wave.back{fill:#8fdcff55;animation-duration:4s;animation-direction:reverse}
+@keyframes wave{to{transform:translateX(100px)}}
+.bubble{fill:#ffffff88;animation:rise 3s ease-in infinite}.bubble.two{animation-delay:1s}.bubble.three{animation-delay:2s}
+@keyframes rise{from{transform:translateY(40px);opacity:0}30%{opacity:1}to{transform:translateY(-55px);opacity:0}}
+.waterinfo{display:flex;flex-direction:column;gap:4px;min-width:0}
+.waterbig{font:italic 700 52px/1 "Barlow Condensed",var(--f);color:#6fe7ff;text-shadow:0 0 20px #5cc8ff66;font-variant-numeric:tabular-nums}
+.waterleft{font-weight:700}
+.adds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.adds button{padding:0;font-weight:700}
+.creatine.on{background:var(--okbg);border-color:var(--ok);color:var(--ok);font-weight:700}
+.sleep{display:grid;grid-template-columns:1fr 90px;align-items:center;gap:8px}
 .legend{display:flex;gap:8px;align-items:center}.legend i{flex:1;height:8px;border-radius:9px;background:linear-gradient(90deg,#f22,#fc2,#3b7)}
 .cheer{position:relative;font:italic 700 20px "Barlow Condensed",var(--f);color:var(--acc);text-align:center;padding:6px;animation:pop .5s ease-out}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;perspective:600px}
@@ -289,10 +303,10 @@ const weekStart=()=>{const d=midnight(Date.now());d.setDate(d.getDate()-(d.getDa
 function restLeft(s){
  const list=s.ex.length?s.ex:s.did||planned(plan.days.find(d=>d.name===s.name)),main=titled(s.name);
  const ids=(list.length?list.flatMap(e=>muscles(e.name,e.group||s.name)[0]):[...main]).filter(id=>!main.size||main.has(id));
- const hours=ids.length?Math.max(...ids.map(id=>MUS[id][1])):48;
- return Math.max(0,hours*recovery(s.date)-(Date.now()-s.date)/36e5)}
+ const factor=recovery(s.date),hours=ids.length?Math.max(...ids.map(id=>fullRest(id,factor))):Math.min(REST_MAX,36*factor);
+ return Math.max(0,hours-(Date.now()-s.date)/36e5)}
 function resting(name){
- for(const s of log){if(s.name!==name)continue;const left=restLeft(s);if(left>0)return{s,left}}
+ for(const s of log){if(s.name!==name)continue;const left=restLeft(s);if(left>READY)return{s,left}}
  return null}
 const sortLog=()=>log.sort((a,b)=>b.date-a.date);
 /* kézi pipa a megadott napra; múltbeli napnál déli időponttal */
@@ -424,6 +438,7 @@ function vWorkout(){
   /* a Testsúly fül három kártyája a figura fölött; koppintásra a részletekhez visz */
   h("div",{className:"tiles"},METRICS.map(m=>{const t=tile(m);t.classList.remove("sel");t.onclick=()=>{bodyMetric=m[0];tab="b";render();scrollTo(0,0)};return t})),
   bodyCard(),
+  waterCard(),
   plan.days.length?plan.days.map(d=>{const rest=resting(d.name),ok=!!rest;return h("div",{className:"card"},
     h("div",{className:"row"},fold(openHome,d,d.name),btn("✓",()=>toggleDay(d.name),"tick"+(ok?" on":""),{ariaLabel:d.name+L(" megvolt"," done"),ariaPressed:String(ok)})),
     h("div",{className:"mut",textContent:rest?L("Pihen még kb. "+Math.ceil(rest.left)+" órát","Resting for about "+Math.ceil(rest.left)+" more hours"):L("Edzhető","Ready to train")}),
@@ -487,7 +502,10 @@ function vHist(){
 
 /* ---- izomtérkép ---- */
 /* regenerációs idő órában: óvatos, általános becslés */
-const MUS={chest:["Mell",72,"Chest"],back:["Hát",72,"Back"],lowback:["Alsó hát",72,"Lower back"],traps:["Csuklya",48,"Traps"],shoulder:["Váll",48,"Shoulders"],biceps:["Bicepsz",48,"Biceps"],triceps:["Tricepsz",48,"Triceps"],forearm:["Alkar",48,"Forearms"],abs:["Has",48,"Abs"],glute:["Farizom",72,"Glutes"],quad:["Combfeszítő",72,"Quads"],hams:["Combhajlító",72,"Hamstrings"],calf:["Vádli",48,"Calves"]};
+const MUS={chest:["Mell",44,"Chest"],back:["Hát",44,"Back"],lowback:["Alsó hát",44,"Lower back"],traps:["Csuklya",36,"Traps"],shoulder:["Váll",36,"Shoulders"],biceps:["Bicepsz",36,"Biceps"],triceps:["Tricepsz",36,"Triceps"],forearm:["Alkar",36,"Forearms"],abs:["Has",36,"Abs"],glute:["Farizom",44,"Glutes"],quad:["Combfeszítő",44,"Quads"],hams:["Combhajlító",44,"Hamstrings"],calf:["Vádli",36,"Calves"]};
+/* teljes kipihenés órában, a lassító tényezőkkel együtt sem több 50-nél; READY óránál már újra edzhető */
+const REST_MAX=50,READY=5;
+const fullRest=(id,factor)=>Math.min(REST_MAX,MUS[id][1]*factor);
 const RULES=[
  [/combhajl|leg curl|román|romanian|stiff.?leg|merev láb/,"hams","glute lowback"],[/combfesz|leg ext/,"quad",""],
  [/guggol|squat|lábtol|leg press|kitör|lunge|hack|bolgár|bulgarian/,"quad glute","hams lowback"],
@@ -515,34 +533,60 @@ function planned(d){let group="";const out=[];for(const e of d?d.ex:[]){if(!isEx
 let daily={},dayBack=0;
 const dayKey=t=>{const d=new Date(t);return[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,"0")).join("-")};
 /* [kulcs, felirat, cél testsúlyból, legfeljebb ennyivel lassít] */
-const FIELDS=[["kcal",["kalória","calories"],w=>Math.round(w*30/50)*50,.1],["protein",["fehérje g","protein g"],w=>Math.round(w*1.6),.15],["carbs",["szénhidrát g","carbs g"],w=>Math.round(w*3),.05],["creatine",["kreatin g","creatine g"],()=>3,0],["sleep",["alvás óra","sleep hours"],()=>8,.3],["water",["víz liter","water liters"],w=>Math.round(w*.35)/10,.05]];
-const myWeight=()=>series("kg").pop()?.v||80;
+const FIELDS=[["kcal",["kalória","calories"],w=>Math.round(w*30/50)*50,.1],["protein",["fehérje g","protein g"],w=>Math.round(w*1.6),.15],["carbs",["szénhidrát g","carbs g"],w=>Math.round(w*3),.05],["creatine",["kreatin g","creatine g"],()=>3,0],["sleep",["alvás óra","sleep hours"],()=>8,.3],["water",["víz liter","water liters"],null,.1]];
+const myWeight=()=>series("kg").pop()?.v||targets?.profile?.weight||80;
 /* ha van beállított cél, az az irányérték */
 let targets=null;
 const goalOf=(key,fn)=>targets?.[key]||fn(myWeight());
 /* 1 = átlagos; 1,2 = 20%-kal lassabb. A ki nem töltött mező nem számít. */
-function dayFactor(e){
- let k=1;for(const[key,,goal,w]of FIELDS){const v=e[key];if(v===undefined)continue;
-  if(key==="creatine"){if(v>=3)k-=.03}else k+=w*Math.max(0,Math.min(1,(1-v/goalOf(key,goal))/.5))}
+const trained=key=>log.some(s=>dayKey(s.date)===key);
+/* liter: 35 ml testsúlykilónként, edzésnapon +0,5, kreatinnal +0,5; legfeljebb 5 */
+const waterGoal=(key,creatine)=>Math.min(5,Math.round((myWeight()*.035+(trained(key)?.5:0)+(creatine?.5:0))*10)/10);
+function dayFactor(e,key){
+ let k=1;for(const[name,,goal,w]of FIELDS){const v=e[name];if(v===undefined)continue;
+  if(name==="creatine"){if(v>=3)k-=.03}else k+=w*Math.max(0,Math.min(1,(1-v/(name==="water"?waterGoal(key,e.creatine>=3):goalOf(name,goal)))/.5))}
  return k}
 function recovery(since){
  const list=[],today=dayKey(Date.now()),d=midnight(since);
  for(let i=0;i<9;i++){const key=dayKey(d);let e=daily[key];
-  if(e&&e.auto&&key===today){e={...e};delete e.kcal;delete e.protein;delete e.carbs}
-  if(e)list.push(dayFactor(e));if(key===today)break;d.setDate(d.getDate()+1)}
+  /* a mai, még félkész étkezés és ivás nem lassít */
+  if(e&&key===today){e={...e};if(e.auto){delete e.kcal;delete e.protein;delete e.carbs}if(e.water<waterGoal(key,e.creatine>=3))delete e.water}
+  if(e)list.push(dayFactor(e,key));if(key===today)break;d.setDate(d.getDate()+1)}
  return list.length?list.reduce((a,b)=>a+b)/list.length:1}
 const speedText=()=>{const p=Math.round((recovery(Date.now()-2*DAY)-1)*100);
  return p>0?L("Az utóbbi napok alapján a regeneráció kb. ","Based on recent days, recovery is about ")+p+L("%-kal lassabb.","% slower."):p<0?L("A regeneráció kb. ","Recovery is about ")+-p+L("%-kal gyorsabb.","% faster."):L("A regeneráció az átlagos ütemben halad.","Recovery is running at the average pace.")};
 
-function dailyBox(refresh){
- const t=midnight(Date.now());t.setDate(t.getDate()-dayBack);const key=dayKey(t);
- const step=n=>{dayBack=Math.max(0,Math.min(7,dayBack+n));render()};
- return[h("div",{className:"row"},btn("‹",()=>step(1),"q",{ariaLabel:L("Előző nap","Previous day")}),h("b",{textContent:dayBack?date(t):L("Mai nap","Today")}),btn("›",()=>step(-1),"q",{ariaLabel:L("Következő nap","Next day"),disabled:!dayBack})),
-  h("div",{className:"vals"},FIELDS.map(([k,label,goal])=>(label=L(...label),h("label",null,h("span",{className:"mut",textContent:label}),
-   inp(daily[key]?.[k]??"",()=>{},{id:"day_"+k,className:"num",inputMode:"decimal",placeholder:nice(goalOf(k,goal)).replace(/\s/g,""),onchange:ev=>{
-    const e={...daily[key]},raw=ev.target.value.trim();if(raw==="")delete e[k];else e[k]=Math.max(0,num(raw));
-    if(Object.keys(e).length)daily[key]=e;else delete daily[key];
-    const copy=JSON.parse(JSON.stringify(daily));write(()=>store.doc(base+"/daily").set({days:copy}));refresh()}})))))]}
+function setDay(key,change){
+ const e={...daily[key]};for(const[k,v]of Object.entries(change))if(v)e[k]=v;else delete e[k];
+ if(Object.keys(e).length)daily[key]=e;else delete daily[key];
+ const copy=JSON.parse(JSON.stringify(daily));write(()=>store.doc(base+"/daily").set({days:copy}));render()}
+let waterShown=0;
+const liters=v=>(Math.round(v*100)/100).toLocaleString(LOC());
+function waterCard(){
+ const t=midnight(Date.now());t.setDate(t.getDate()-dayBack);const key=dayKey(t),e=daily[key]||{};
+ const drunk=e.water||0,creatine=e.creatine>=3,goal=waterGoal(key,creatine),pct=Math.min(1,drunk/goal),left=Math.max(0,Math.round((goal-drunk)*100)/100);
+ const step=n=>{dayBack=Math.max(0,Math.min(7,dayBack+n));confirmKey="";render()};
+ const add=v=>setDay(key,{water:Math.max(0,Math.min(10,Math.round((drunk+v)*100)/100))});
+ const y=p=>176-p*150;
+ const bottle=h("div",{className:"bottle"});
+ bottle.innerHTML=`<svg viewBox="0 0 100 184" aria-hidden="true"><defs><linearGradient id="waterg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fe7ff"/><stop offset="1" stop-color="#2563ff"/></linearGradient>
+<clipPath id="bottlec"><path id="bottlep" d="M36 16H64V30C64 37 86 40 86 58V164Q86 178 72 178H28Q14 178 14 164V58C14 40 36 37 36 30Z"/></clipPath></defs>
+<g clip-path="url(#bottlec)"><g class="level" style="transform:translateY(${y(waterShown)}px)"><path class="wave back" d="M-100 4Q-75 -4 -50 4T0 4T50 4T100 4T150 4T200 4V200H-100Z"/><path class="wave" d="M-100 4Q-75 12 -50 4T0 4T50 4T100 4T150 4T200 4V200H-100Z"/>
+<circle class="bubble" cx="32" cy="90" r="2.5"/><circle class="bubble two" cx="62" cy="120" r="1.8"/><circle class="bubble three" cx="50" cy="70" r="1.4"/></g></g>
+<path class="glass" d="M36 16H64V30C64 37 86 40 86 58V164Q86 178 72 178H28Q14 178 14 164V58C14 40 36 37 36 30Z"/><rect class="cap" x="33" y="4" width="34" height="11" rx="3"/><path class="shine" d="M23 66V150"/></svg>`;
+ const level=bottle.querySelector(".level");requestAnimationFrame(()=>requestAnimationFrame(()=>{level.style.transform=`translateY(${y(pct)}px)`}));waterShown=pct;
+ return h("div",{className:"card water"},
+  h("div",{className:"row"},btn("‹",()=>step(1),"q",{ariaLabel:L("Előző nap","Previous day")}),h("h2",{textContent:L("Hidratáció","Hydration")+(dayBack?" · "+date(t):"")}),btn("›",()=>step(-1),"q",{ariaLabel:L("Következő nap","Next day"),disabled:!dayBack})),
+  h("div",{className:"waterrow"},bottle,
+   h("div",{className:"waterinfo"},
+    h("div",{className:"waterbig",textContent:liters(drunk)+" L"}),
+    h("div",{className:"mut",textContent:L("a "+liters(goal)+" literes célból","of a "+liters(goal)+" L goal")}),
+    h("div",{className:"waterleft",textContent:left?L("Még "+liters(left)+" L van hátra",liters(left)+" L to go"):L("Megvan a napi víz! 💧","Daily water done! 💧")}),
+    h("small",{className:"mut",textContent:liters(myWeight())+" kg × 35 ml"+(trained(key)?L(" + 0,5 L edzés"," + 0.5 L workout"):"")+(creatine?L(" + 0,5 L kreatin"," + 0.5 L creatine"):"")}))),
+  h("div",{className:"adds"},[.25,.5,1].map(v=>btn("+"+liters(v)+" L",()=>add(v))),btn("−0"+L(",",".")+"25",()=>add(-.25),"q",{disabled:!drunk,ariaLabel:L("0,25 liter levonása","Remove 0.25 liters")})),
+  btn((creatine?"✓ ":"")+(creatine?L("Kreatin bevéve","Creatine taken"):L("Kreatin: még nincs bevéve","Creatine: not taken yet")),()=>setDay(key,{creatine:creatine?0:5}),"creatine"+(creatine?" on":""),{ariaPressed:String(creatine)}),
+  h("label",{className:"sleep"},h("span",{className:"mut",textContent:L("Alvás (óra)","Sleep (hours)")}),inp(e.sleep??"",()=>{},{id:"day_sleep",className:"num",inputMode:"decimal",placeholder:"8",onchange:ev=>setDay(key,{sleep:Math.max(0,Math.min(24,num(ev.target.value)))})})),
+  h("div",{className:"mut",textContent:L("A víz, a kreatin, az alvás és a Kalória fülön naplózott étel befolyásolja a regenerációt. A vízcél irányérték.","Water, creatine, sleep and the food logged on the Food tab affect recovery. The water goal is a guide value.")}))}
 
 function fatigue(){
  const f={},done=new Set(),unknown=new Set(),now=Date.now();
@@ -553,7 +597,7 @@ function fatigue(){
   /* ha a nap neve megnevezi az izmokat (pl. Mell-Bicepsz), csak azok lehetnek pirosak */
   const main=titled(s.name),slow=recovery(s.date);
   for(const[name,group]of items){const[p,q]=muscles(name,group);if(!p.length&&name)unknown.add(name);
-   for(const[ids,k]of[[p,1],[q,.5]])for(const id of ids){done.add(id);const c=main.size&&!main.has(id)?Math.min(k,.5):k,full=MUS[id][1]*slow,left=full*c-(now-s.date)/36e5,v=Math.min(c,left/full);if(left>0&&v>(f[id]?.v||0))f[id]={v,left}}}}
+   for(const[ids,k]of[[p,1],[q,.5]])for(const id of ids){done.add(id);const c=main.size&&!main.has(id)?Math.min(k,.5):k,full=fullRest(id,slow),left=full*c-(now-s.date)/36e5,v=Math.min(c,left/full);if(left>0&&v>(f[id]?.v||0))f[id]={v,left}}}}
  return{f,done,unknown:[...unknown]}}
 
 let man=null;
@@ -746,8 +790,7 @@ function bodyCard(){
   h("div",{className:"legend mut"},h("span",{textContent:L("friss","fresh")}),h("i"),h("span",{textContent:L("kipihent","recovered")})),
   h("div",{className:"mut",textContent:L("Piros: fő izom. Sárga: segédizom. Zöld: a héten edzett, már kipihent. Szürke: ezen a héten nem edzetted.","Red: main muscle. Yellow: helper. Green: trained this week, now recovered. Grey: not trained this week.")}),
   status,
-  dailyBox(refresh),
-  h("div",{className:"mut",textContent:L("A halvány számok irányértékek a testsúlyod alapján. A regeneráció becslés, nem mérés.","Faded numbers are guide values based on your body weight. Recovery is an estimate, not a measurement.")}))}
+  h("div",{className:"mut",textContent:L("A regeneráció becslés, nem mérés.","Recovery is an estimate, not a measurement.")}))}
 setInterval(()=>{if(tab==="e"&&!active&&base&&!document.hidden)render()},6e5);
 
 function setLang(v){
@@ -1061,7 +1104,7 @@ function vFood(){
   savedCard(),
   recent.length>0&&h("div",{className:"card"},h("h2",{textContent:L("Újra ugyanaz","Same again")}),recent.map(f=>btn("+ "+f.name+" ("+weight(f)+")",()=>saveFood({...f,date:stamp()})))),
   weekCard(),
-  h("div",{className:"mut",textContent:L("A napi kalória, fehérje és szénhidrát bekerül a regenerációs mezőkbe. A mai nap csak holnaptól számít, hogy a félkész nap ne lassítsa.","Daily calories, protein and carbs fill the recovery fields. Today counts from tomorrow, so a half-logged day doesn't slow recovery.")}),
+  h("div",{className:"mut",textContent:L("A napi kalória, fehérje és szénhidrát beleszámít a regenerációba. A mai étkezés csak holnaptól számít, hogy a félkész nap ne lassítsa.","Daily calories, protein and carbs affect recovery. Today\'s food counts from tomorrow, so a half-logged day doesn\'t slow it.")}),
   keyCard()]}
 
 /* ---- biztonsági mentés: minden adat egy fájlba, és vissza ---- */
