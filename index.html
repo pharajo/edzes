@@ -81,7 +81,9 @@ nav button{box-shadow:none;font-size:14px;padding:0 4px}
 .plate span{transform:translateY(-22px);font-size:17px}
 @keyframes spin{0%,100%{transform:rotateY(-35deg) rotateX(8deg)}50%{transform:rotateY(35deg) rotateX(-8deg)}}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;font-size:13px}
-.cal span{padding:6px 0;border-radius:8px;background:#0f121c;min-width:0}
+.cal button{min-height:38px;padding:0;border:0;border-radius:8px;background:#0f121c;min-width:0;box-shadow:none}
+.cal button:disabled{opacity:.35;cursor:default}.cal .sel{box-shadow:0 0 0 2px #7aa5ff}
+.daypanel{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:8px}
 .cal .on{background:var(--ok);color:#06210f;font-weight:700;box-shadow:0 3px 0 #17794a}
 .cal .now{outline:2px solid var(--acc)}
 .tick{flex:none;width:46px;padding:0;font-size:20px}
@@ -164,7 +166,8 @@ function saveActive(now){clearTimeout(timer);const go=()=>{const a=JSON.parse(JS
  try{localStorage.setItem("active",JSON.stringify(active))}catch(e){}
  if(now)go();else timer=setTimeout(go,800)}
 let planTimer;const savePlanSoon=()=>{clearTimeout(planTimer);planTimer=setTimeout(savePlan,800)};
-document.addEventListener("visibilitychange",()=>{if(document.hidden&&base){document.activeElement?.blur();saveActive(true)}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&base){document.activeElement?.blur();saveActive(true)}
+ else if(!document.hidden&&base&&tab==="e"&&!active)render()});
 
 const last=name=>{for(const s of log){const x=s.ex.find(e=>e.name.toLowerCase()===name.trim().toLowerCase());if(x)return{date:s.date,sets:x.sets}}return null};
 const fmt=s=>s.map(x=>x.kg+" kg × "+x.reps).join(", ");
@@ -227,22 +230,54 @@ function party(gains){
 const DAY=864e5;
 const midnight=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d};
 const weekStart=()=>{const d=midnight(Date.now());d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getTime()};
-const doneThisWeek=name=>log.filter(s=>s.name===name&&s.date>=weekStart());
+/* egy edzésnap pipája addig marad, amíg a fő izmai regenerálódnak */
+function restLeft(s){
+ const list=s.ex.length?s.ex:s.did||planned(plan.days.find(d=>d.name===s.name)),main=titled(s.name);
+ const ids=(list.length?list.flatMap(e=>muscles(e.name,e.group||s.name)[0]):[...main]).filter(id=>!main.size||main.has(id));
+ const hours=ids.length?Math.max(...ids.map(id=>MUS[id][1])):48;
+ return Math.max(0,hours*recovery(s.date)-(Date.now()-s.date)/36e5)}
+function resting(name){
+ for(const s of log){if(s.name!==name)continue;const left=restLeft(s);if(left>0)return{s,left}}
+ return null}
+const sortLog=()=>log.sort((a,b)=>b.date-a.date);
+/* kézi pipa a megadott napra; múltbeli napnál déli időponttal */
+function addTick(name,day,after){
+ let when=day===midnight(Date.now()).getTime()?Date.now():day+432e5;
+ while(log.some(s=>s.date===when))when+=6e4;
+ const s={name,date:when,ex:[],manual:true,did:planned(plan.days.find(d=>d.name===name))};
+ write(()=>store.doc(base+"/log/sessions/s"+when).set(s)).then(ok=>{if(ok){log.push(s);sortLog();render();if(after)after()}})}
+function removeSession(s){write(()=>store.doc(base+"/log/sessions/s"+s.date).delete()).then(ok=>{if(ok){log=log.filter(x=>x!==s);render()}})}
 function toggleDay(name){
- const hit=doneThisWeek(name);
- if(!hit.length){const s={name,date:Date.now(),ex:[],manual:true,did:planned(plan.days.find(d=>d.name===name))};
-  write(()=>store.doc(base+"/log/sessions/s"+s.date).set(s)).then(ok=>{if(ok){log.unshift(s);render();party([])}});return}
- const m=hit.find(s=>s.manual);
- if(!m){say(L("Ezt a napot mentett edzés pipálta ki. Törölni az Előzmények fülön tudod.","A saved workout ticked this day. You can delete it on the History tab."));return}
- write(()=>store.doc(base+"/log/sessions/s"+m.date).delete()).then(ok=>{if(ok){log=log.filter(x=>x!==m);render()}})}
+ const hit=resting(name);
+ if(!hit){addTick(name,midnight(Date.now()).getTime(),()=>party([]));return}
+ if(!hit.s.manual){say(L("Ezt a napot mentett edzés pipálta ki. Törölni az Előzmények fülön tudod.","A saved workout ticked this day. You can delete it on the History tab."));return}
+ removeSession(hit.s)}
 
+/* ---- naptár: 2026 júliusától, napra koppintva visszamenőleg is pipálható ---- */
+const CAL_START=new Date(2026,6,1);
+let calMonth=null,calDay=null;
 function calendar(){
- const now=new Date(),y=now.getFullYear(),m=now.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate();
+ const today=midnight(Date.now()),current=new Date(today.getFullYear(),today.getMonth(),1);
+ const month=calMonth||current,y=month.getFullYear(),m=month.getMonth(),first=(month.getDay()+6)%7,n=new Date(y,m+1,0).getDate();
  const days=new Set(log.map(s=>midnight(s.date).getTime()));
+ const go=step=>{calMonth=new Date(y,m+step,1);calDay=null;confirmKey="";render()};
  let count=0;const cells=L(["H","K","Sze","Cs","P","Szo","V"],["Mo","Tu","We","Th","Fr","Sa","Su"]).map(t=>h("b",{textContent:t}));
  for(let i=0;i<first;i++)cells.push(h("i"));
- for(let d=1;d<=n;d++){const on=days.has(new Date(y,m,d).getTime());if(on)count++;cells.push(h("span",{textContent:d,className:(on?"on":"")+(d===now.getDate()?" now":"")}))}
- return h("div",{className:"card"},h("div",{className:"row"},h("h2",{textContent:now.toLocaleDateString(LOC(),{month:"long"})}),h("span",{className:"mut",textContent:count+L(" edzésnap"," training days")})),h("div",{className:"cal"},cells))}
+ for(let d=1;d<=n;d++){const t=new Date(y,m,d).getTime(),on=days.has(t);if(on)count++;
+  cells.push(btn(String(d),()=>{calDay=calDay===t?null:t;confirmKey="";render()},(on?"on":"")+(t===today.getTime()?" now":"")+(t===calDay?" sel":""),{disabled:t>today.getTime(),ariaPressed:String(on),ariaLabel:date(t)}))}
+ let panel=null;
+ if(calDay){const hits=log.filter(s=>midnight(s.date).getTime()===calDay),names=plan.days.map(d=>d.name);
+  panel=h("div",{className:"daypanel"},h("b",{textContent:date(calDay)}),
+   hits.map((s,i)=>h("div",{className:"row"},h("span",{textContent:"✓ "+s.name}),
+     danger("cal"+s.date,s.manual?L("Pipa törlése","Remove tick"):L("Edzés törlése","Delete workout"),()=>removeSession(s)))),
+   h("div",{className:"mut",textContent:L("Mit edzettél ezen a napon?","What did you train that day?")}),
+   (names.length?names:[L("Szabad edzés","Free workout")]).filter(name=>!hits.some(s=>s.name===name)).map(name=>btn("+ "+name,()=>addTick(name,calDay))))}
+ return h("div",{className:"card"},
+  h("div",{className:"row"},btn("‹",()=>go(-1),"q",{disabled:month<=CAL_START,ariaLabel:L("Előző hónap","Previous month")}),
+   h("h2",{textContent:month.toLocaleDateString(LOC(),{year:"numeric",month:"long"})}),
+   btn("›",()=>go(1),"q",{disabled:month>=current,ariaLabel:L("Következő hónap","Next month")})),
+  h("div",{className:"mut",textContent:count+L(" edzésnap. Koppints egy napra a pipáláshoz."," training days. Tap a day to tick it.")}),
+  h("div",{className:"cal"},cells),panel)}
 
 let body=[],bodyForm={},bodyMetric="kg",bodyBurst=false;
 /* [kulcs, név, egység, változás egysége, a jó irány (0 = célfüggő), alsó, felső határ] */
@@ -334,8 +369,9 @@ function vWorkout(){
   /* a Testsúly fül három kártyája a figura fölött; koppintásra a részletekhez visz */
   h("div",{className:"tiles"},METRICS.map(m=>{const t=tile(m);t.classList.remove("sel");t.onclick=()=>{bodyMetric=m[0];tab="b";render();scrollTo(0,0)};return t})),
   bodyCard(),
-  plan.days.length?plan.days.map(d=>{const ok=doneThisWeek(d.name).length>0;return h("div",{className:"card"},
-    h("div",{className:"row"},fold(openHome,d,d.name),btn("✓",()=>toggleDay(d.name),"tick"+(ok?" on":""),{ariaLabel:d.name+L(" megvolt ezen a héten"," done this week"),ariaPressed:String(ok)})),
+  plan.days.length?plan.days.map(d=>{const rest=resting(d.name),ok=!!rest;return h("div",{className:"card"},
+    h("div",{className:"row"},fold(openHome,d,d.name),btn("✓",()=>toggleDay(d.name),"tick"+(ok?" on":""),{ariaLabel:d.name+L(" megvolt"," done"),ariaPressed:String(ok)})),
+    h("div",{className:"mut",textContent:rest?L("Pihen még kb. "+Math.ceil(rest.left)+" órát","Resting for about "+Math.ceil(rest.left)+" more hours"):L("Edzhető","Ready to train")}),
     openHome.has(d)&&[d.ex.map(e=>!isEx(e)?(e.h&&h("h3",{textContent:e.h})):e.name&&h("div",null,h("div",{className:"row mut"},h("span",{textContent:e.name}),h("b",{textContent:e.kg?nice(e.kg)+" kg":"–"})),rise(e))),
     btn(L("Edzés indítása","Start workout"),()=>start(d),"p")])}):
    h("div",{className:"card"},h("div",{textContent:L("Még nincs edzésterved. Válassz egy sablont, vagy építs sajátot.","No workout plan yet. Pick a template or build your own.")}),btn(L("Terv összeállítása","Build a plan"),()=>{tab="p";render()},"p")),
