@@ -1201,13 +1201,27 @@ const stored=k=>{try{return JSON.parse(localStorage.getItem(k))||null}catch(e){r
 const keep=(k,v)=>{try{v?localStorage.setItem(k,JSON.stringify(v)):localStorage.removeItem(k)}catch(e){}};
 let gcfg=stored("gainz-garmin"),gdata=stored("gainz-garmin-data"),gerr="",gbusy=false,gasked=0,gform=stored("gainz-garmin-form")||{url:"",pass:""},gopen=!!gform.pass;
 const garminToday=()=>gdata&&gdata.day===dayKey(Date.now())?gdata:null;
+/* szám vagy számot tartalmazó szöveg */
+const asNumber=v=>typeof v==="number"?v:typeof v==="string"&&v.trim()!==""&&isFinite(+v)?+v:null;
 /* az első egyező nevű szám, bármilyen mélyen van a válaszban */
 function findNumber(obj,names){
  if(!obj||typeof obj!=="object")return null;
- for(const n of names)if(typeof obj[n]==="number")return obj[n];
+ for(const n of names){const x=asNumber(obj[n]);if(x!==null)return x}
  for(const v of Object.values(obj)){const x=findNumber(v,names);if(x!==null)return x}
  return null}
-const keyNames=(obj,out=new Set())=>{if(obj&&typeof obj==="object")for(const[k,v]of Object.entries(obj)){if(!Array.isArray(obj))out.add(k);keyNames(v,out)}return out};
+function findKey(obj,name){
+ if(!obj||typeof obj!=="object")return undefined;
+ if(obj[name]!==undefined)return obj[name];
+ for(const v of Object.values(obj)){const x=findKey(v,name);if(x!==undefined)return x}}
+function readGarmin(data){
+ const steps=findKey(findKey(data.daily,"movement"),"steps"),sleepSec=findNumber(data.sleep,["sleepTimeSeconds","totalSleepSeconds"])??findNumber(findKey(data.daily,"sleep"),["sleepTimeSeconds"]);
+ const out={active:findNumber(data.daily,["burnedActive","activeKilocalories"]),total:findNumber(data.daily,["burnedTotal","totalKilocalories"]),
+  steps:asNumber(steps)??findNumber(steps,["value","count","total","totalSteps","steps"])??findNumber(data.daily,["totalSteps"]),
+  sleep:sleepSec?Math.round(sleepSec/360)/10:null};
+ /* ha valami hiányzik, mutatjuk a válasz idevágó részét (azonosítók nélkül) */
+ const part={movement:findKey(data.daily,"movement"),calories:findKey(data.daily,"calories"),sleepTimeSeconds:findKey(data.sleep,"sleepTimeSeconds")};
+ out.fields=[out.active,out.total,out.steps,out.sleep].includes(null)?JSON.stringify(part,(k,v)=>/uuid|userprofile|^id$/i.test(k)?undefined:v===undefined?"-":v).slice(0,600):"";
+ return out}
 async function loadGarmin(force){
  if(!gcfg||gbusy||!base||(!force&&Date.now()-gasked<3e5))return;
  gbusy=true;gasked=Date.now();const day=dayKey(Date.now());
@@ -1218,10 +1232,7 @@ async function loadGarmin(force){
     :m==="setup"?L("A Cloudflare-ben hiányzik a GARMIN_KEY vagy a GAINZ_PASS titok.","GARMIN_KEY or GAINZ_PASS is missing in Cloudflare.")
     :/^token (401|403)/.test(m)?L("A Garmin nem fogadta el a kulcsot. Lehet, hogy lejárt.","Garmin rejected the key. It may have expired.")
     :L("Garmin hiba: ","Garmin error: ")+m)}
-  const sleepSec=findNumber(data.sleep,["sleepTimeSeconds","totalSleepSeconds","totalSleepTimeSeconds","sleepTimeInSeconds","sleepingSeconds"]);
-  gdata={day,at:Date.now(),active:findNumber(data.daily,["activeKilocalories","activeCalories"]),total:findNumber(data.daily,["totalKilocalories","totalCalories"]),
-   steps:findNumber(data.daily,["totalSteps","steps"]),sleep:sleepSec?Math.round(sleepSec/360)/10:null};
-  gdata.fields=gdata.active===null&&gdata.total===null&&gdata.steps===null?[...keyNames(data)].slice(0,60).join(", "):"";
+  gdata={day,at:Date.now(),...readGarmin(data)};
   keep("gainz-garmin-data",gdata);gerr="";
   /* az alvás a regenerációhoz is bekerül, ha nem írtad be kézzel */
   const e={...daily[day]};
@@ -1237,7 +1248,7 @@ function garminCard(){
   h("div",{className:"row"},h("h2",{textContent:L("Garmin ma","Garmin today")}),btn(gbusy?"…":"↻",()=>loadGarmin(true),"q",{ariaLabel:L("Frissítés","Refresh"),disabled:gbusy})),
   h("div",{className:"gstats"},cell("🔥",L("aktív kcal","active kcal"),value(d?.active,"")),cell("⚡",L("összes kcal","total kcal"),value(d?.total,"")),cell("👟",L("lépés","steps"),value(d?.steps,"")),cell("😴",L("alvás","sleep"),value(d?.sleep,L(" ó"," h")))),
   gerr&&h("div",{role:"alert",style:"color:var(--bad)",textContent:gerr}),
-  d?.fields&&h("div",{className:"mut",textContent:L("A válaszban nem találtam az adatokat. Küldj erről képernyőfotót: ","I couldn't find the data. Send a screenshot of this: ")+d.fields}),
+  d?.fields&&h("div",{className:"mut",style:"overflow-wrap:anywhere;font-size:12px",textContent:L("Valamelyik adat hiányzik. Ha a Garmin Connectben látod, küldj erről képernyőfotót: ","Some data is missing. If Garmin Connect shows it, send a screenshot of this: ")+d.fields}),
   d&&h("small",{className:"mut",textContent:L("Frissítve: ","Updated: ")+new Date(d.at).toLocaleTimeString(LOC(),{hour:"2-digit",minute:"2-digit"})+L(". Az óra szinkronja után pontos.",". Accurate after your watch syncs.")}))}
 function makePassword(){
  gform.pass=b64(crypto.getRandomValues(new Uint8Array(24)));gopen=true;keep("gainz-garmin-form",gform);render()}
