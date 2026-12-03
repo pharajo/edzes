@@ -75,11 +75,34 @@ nav button{box-shadow:none;font-size:13px;padding:0}
 .file input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .file.p{background:var(--acc);border-color:var(--acc);color:var(--on);font:italic 700 20px "Barlow Condensed",var(--f);text-transform:uppercase}
 video{width:100%;max-height:280px;object-fit:cover;border-radius:12px;background:#000}
-.macros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.macros div{display:flex;flex-direction:column;background:#0f121c;border-radius:10px;padding:6px 10px}
-.macros b{font-size:20px;font-variant-numeric:tabular-nums}.macros .kcal b{color:var(--acc);font-size:24px}.macros .protein b{color:var(--ok)}
 .acts{display:flex;align-items:center;gap:2px;flex:none}.entry>div.acts{overflow-wrap:normal}.acts button{min-width:40px}.acts .add{font-size:22px;color:var(--acc)}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.seg [aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:700}
+.cal-hero{background:radial-gradient(70% 45% at 50% 22%,#c6ff3d1f,transparent 70%),linear-gradient(165deg,#1d2236,#0f121c)}
+.arcwrap svg{display:block;width:100%;overflow:visible}
+.arcwrap .track,.arcwrap .fill{fill:none;stroke-width:13;stroke-linecap:round}
+.arcwrap .track{stroke:#ffffff12}
+.arcwrap .fill{stroke:url(#arcg);filter:drop-shadow(0 0 7px #c6ff3d99);transition:stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1)}
+.arcwrap .fill.over{stroke:var(--bad);filter:drop-shadow(0 0 7px #ff7d8699)}
+.torso path{fill:none;stroke:#eaf2ff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px #7aa5ff88)}
+.torso .thin{stroke-width:1.1;opacity:.55}
+.center{text-align:center;margin-top:-6px}
+.left{font:italic 700 68px/1 "Barlow Condensed",var(--f);font-variant-numeric:tabular-nums;color:var(--acc);text-shadow:0 0 22px #c6ff3d55}
+.left.over{color:var(--bad);text-shadow:0 0 22px #ff7d8655}
+.caption{font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:13px;margin-bottom:2px}
+.macrorow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.macro{--c:#3dff9a;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:14px;background:#ffffff08;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);box-shadow:0 0 14px color-mix(in srgb,var(--c) 16%,transparent);text-align:center}
+.macro.ch{--c:#5cc8ff}.macro.ft{--c:#ffb347}
+.macro span{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.macro b{font:italic 700 28px/1.05 "Barlow Condensed",var(--f);color:var(--c);font-variant-numeric:tabular-nums}
+.macro small{font-size:11px}.macro.over b{color:var(--bad)}
+.macro i{width:80%;height:6px;border-radius:9px;background:#ffffff14;overflow:hidden;margin:3px 0}
+.macro u{display:block;height:100%;border-radius:9px;background:var(--c)}
+.addgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.addgrid>*{min-height:54px;font-weight:600}
+.row>input+button{flex:none}
+.seg.three{grid-template-columns:repeat(3,1fr)}
+.result{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.vals.two{grid-template-columns:1fr 1fr}
+.goalcard{scroll-margin-top:8px}
 .entry{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:8px}.entry>div{min-width:0;overflow-wrap:anywhere}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;align-items:end;font-size:12px}
 .week div{display:flex;flex-direction:column;align-items:center;gap:3px}.week i{width:70%;background:var(--acc);border-radius:4px 4px 0 0}
@@ -475,10 +498,13 @@ const dayKey=t=>{const d=new Date(t);return[d.getFullYear(),d.getMonth()+1,d.get
 /* [kulcs, felirat, cél testsúlyból, legfeljebb ennyivel lassít] */
 const FIELDS=[["kcal",["kalória","calories"],w=>Math.round(w*30/50)*50,.1],["protein",["fehérje g","protein g"],w=>Math.round(w*1.6),.15],["carbs",["szénhidrát g","carbs g"],w=>Math.round(w*3),.05],["creatine",["kreatin g","creatine g"],()=>3,0],["sleep",["alvás óra","sleep hours"],()=>8,.3],["water",["víz liter","water liters"],w=>Math.round(w*.35)/10,.05]];
 const myWeight=()=>series("kg").pop()?.v||80;
+/* ha van beállított cél, az az irányérték */
+let targets=null;
+const goalOf=(key,fn)=>targets?.[key]||fn(myWeight());
 /* 1 = átlagos; 1,2 = 20%-kal lassabb. A ki nem töltött mező nem számít. */
 function dayFactor(e){
  let k=1;for(const[key,,goal,w]of FIELDS){const v=e[key];if(v===undefined)continue;
-  if(key==="creatine"){if(v>=3)k-=.03}else k+=w*Math.max(0,Math.min(1,(1-v/goal(myWeight()))/.5))}
+  if(key==="creatine"){if(v>=3)k-=.03}else k+=w*Math.max(0,Math.min(1,(1-v/goalOf(key,goal))/.5))}
  return k}
 function recovery(since){
  const list=[],today=dayKey(Date.now()),d=midnight(since);
@@ -494,7 +520,7 @@ function dailyBox(refresh){
  const step=n=>{dayBack=Math.max(0,Math.min(7,dayBack+n));render()};
  return[h("div",{className:"row"},btn("‹",()=>step(1),"q",{ariaLabel:L("Előző nap","Previous day")}),h("b",{textContent:dayBack?date(t):L("Mai nap","Today")}),btn("›",()=>step(-1),"q",{ariaLabel:L("Következő nap","Next day"),disabled:!dayBack})),
   h("div",{className:"vals"},FIELDS.map(([k,label,goal])=>(label=L(...label),h("label",null,h("span",{className:"mut",textContent:label}),
-   inp(daily[key]?.[k]??"",()=>{},{id:"day_"+k,className:"num",inputMode:"decimal",placeholder:nice(goal(myWeight())).replace(/\s/g,""),onchange:ev=>{
+   inp(daily[key]?.[k]??"",()=>{},{id:"day_"+k,className:"num",inputMode:"decimal",placeholder:nice(goalOf(k,goal)).replace(/\s/g,""),onchange:ev=>{
     const e={...daily[key]},raw=ev.target.value.trim();if(raw==="")delete e[k];else e[k]=Math.max(0,num(raw));
     if(Object.keys(e).length)daily[key]=e;else delete daily[key];
     const copy=JSON.parse(JSON.stringify(daily));write(()=>store.doc(base+"/daily").set({days:copy}));refresh()}})))))]}
@@ -787,13 +813,10 @@ const ASK={
  meal:"Identify each food on the photo. For each, estimate the eaten weight in grams and typical nutrition values per 100 g.",
  label:"This is a nutrition label or food package. Read the values exactly as printed and convert them to per 100 g (or per 100 ml). If only per-serving values are printed, convert using the serving size. Convert kJ to kcal only if kcal is missing; salt = sodium x 2.5. Return one item. grams = the serving size if printed, otherwise the net weight, otherwise 100. Use -1 for any value that is not printed. Never guess a value. If the label cannot be read, return no items and say why in note.",
  text:"The user describes what they ate. Return each food with the stated weight (estimate it if not stated) and typical nutrition values per 100 g."};
-async function askAI(kind,image){
- if(!aiKey()){say(L("Előbb add meg az API-kulcsot a lap alján.","First add your API key at the bottom of this page."));return}
- const content=[];if(image)content.push({type:"image",source:{type:"base64",media_type:"image/jpeg",data:image}});
- content.push({type:"text",text:ASK[kind]+" kcal in kilocalories, everything else in grams. Write name and note in "+L("Hungarian","English")+". Keep note under 25 words. If there is no food, return no items."+(foodText.trim()?"\nFrom the user: "+foodText.trim():"")});
+async function claude(content,schema){
  let res,data;
  try{res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":aiKey(),"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
-   body:JSON.stringify({model:AI_MODEL,max_tokens:8000,output_config:{effort:"low",format:{type:"json_schema",schema:SCHEMA}},messages:[{role:"user",content}]})});
+   body:JSON.stringify({model:AI_MODEL,max_tokens:8000,output_config:{effort:"low",format:{type:"json_schema",schema}},messages:[{role:"user",content}]})});
   data=await res.json()}
  catch(e){throw new Error(L("Nem érem el az AI-t. Van internet?","Can't reach the AI. Are you online?"))}
  if(!res.ok){const m=data?.error?.message||"";
@@ -802,7 +825,12 @@ async function askAI(kind,image){
    :res.status===429||res.status===529?L("Az AI most túlterhelt vagy elérted a limitet. Próbáld újra kicsit később.","The AI is busy or you hit a limit. Try again shortly.")
    :L("AI hiba: ","AI error: ")+(m||res.status))}
  if(data.stop_reason!=="end_turn")throw new Error(L("Az AI nem adott teljes választ. Próbáld újra.","The AI didn't finish its answer. Try again."));
- const out=JSON.parse(data.content.find(b=>b.type==="text").text);
+ return JSON.parse(data.content.find(b=>b.type==="text").text)}
+async function askAI(kind,image){
+ if(!aiKey()){say(L("Előbb add meg az API-kulcsot a lap alján.","First add your API key at the bottom of this page."));return}
+ const content=[];if(image)content.push({type:"image",source:{type:"base64",media_type:"image/jpeg",data:image}});
+ content.push({type:"text",text:ASK[kind]+" kcal in kilocalories, everything else in grams. Write name and note in "+L("Hungarian","English")+". Keep note under 25 words. If there is no food, return no items."+(foodText.trim()?"\nFrom the user: "+foodText.trim():"")});
+ const out=await claude(content,SCHEMA);
  if(!out.items.length)throw new Error(out.note||L("Nem találtam ételt.","I couldn't find any food."));
  drafts=out.items.map(i=>newDraft(i.name,Math.round(i.grams),Object.fromEntries(Object.entries(i.per100).map(([k,v])=>[k,v<0?"":v])),kind));
  draftNote=out.note;foodText=""}
@@ -889,35 +917,129 @@ function keyCard(){
    try{localStorage.setItem(KEY,v);say("")}catch(e){say(L("Nem sikerült menteni.","Couldn't save."))}render()},"p"),
   has&&danger("aikey",L("Kulcs törlése","Delete key"),()=>{try{localStorage.removeItem(KEY)}catch(e){}}),
   h("div",{className:"mut",textContent:L("Elemzéskor a kép és a leírás az Anthropichoz, vonalkódnál a szám az Open Food Factshez kerül.","For analysis the photo and text go to Anthropic; for barcodes the number goes to Open Food Facts.")}))}
+/* ---- napi cél: képlettel vagy AI-val ---- */
+const GOALS=[["recomp","Izmosodás + zsírégetés","Build muscle + burn fat"],["cut","Fogyás","Lose weight"],["bulk","Tömegnövelés","Bulk"],["keep","Szinten tartás","Maintain"]];
+const goalName=id=>{const g=GOALS.find(x=>x[0]===id)||GOALS[0];return L(g[1],g[2])};
+let goalForm=null,goalResult=null,heroPct=0,heroLeft=null;
+function openGoal(){
+ if(goalForm){goalForm=null;goalResult=null}else{goalForm={sex:"m",goal:"recomp",days:"3",age:"",height:"",weight:series("kg").pop()?.v||"",...targets?.profile};goalResult=null}
+ say("");render();document.querySelector(".goalcard")?.scrollIntoView({block:"start"})}
+/* Mifflin–St Jeor alapanyagcsere × aktivitás, majd a cél szerinti módosítás */
+function energy(p){
+ const bmr=10*p.weight+6.25*p.height-5*p.age+(p.sex==="m"?5:-161),tdee=bmr*(p.days>=5?1.725:p.days>=3?1.55:1.375);
+ return{bmr,tdee,floor:Math.round(Math.max(bmr,p.sex==="m"?1500:1200)/10)*10}}
+function formula(p){
+ const{tdee,floor}=energy(p),aim={cut:tdee-Math.min(500,tdee*.25),recomp:tdee*.9,bulk:tdee+300,keep:tdee}[p.goal];
+ const kcal=Math.round(Math.max(aim,floor)/10)*10;
+ /* túlsúlynál a fehérjét a 27-es testtömegindexhez tartozó súlyból számolja */
+ const base=Math.min(p.weight,27*(p.height/100)**2);
+ const protein=Math.round({cut:2.2,recomp:2.2,bulk:1.9,keep:1.7}[p.goal]*base),fat=Math.round(Math.max(.9*base,kcal*.2/9));
+ return{kcal,protein,fat,carbs:Math.max(0,Math.round((kcal-protein*4-fat*9)/4))}}
+function profile(){
+ const f=goalForm,p={sex:f.sex,goal:f.goal,days:num(f.days),age:num(f.age),height:num(f.height),weight:num(f.weight)};
+ if(!p.age||!p.height||!p.weight){say(L("Töltsd ki az életkort, a magasságot és a súlyt.","Fill in age, height and weight."));return null}
+ if(p.age<18){say(L("18 év alatt az app nem számol étrendi célt. Kérj tanácsot orvostól vagy dietetikustól.","The app doesn't set targets under 18. Ask a doctor or dietitian."));return null}
+ if(p.age>100||p.height<130||p.height>230||p.weight<35||p.weight>300){say(L("Ellenőrizd a számokat (cm, kg).","Check the numbers (cm, kg)."));return null}
+ return p}
+async function calculate(){
+ const p=profile();if(!p)return;
+ const base=formula(p);
+ if(!aiKey()){goalResult={...base,profile:p,source:"formula",note:L("Képlettel számolva (Mifflin–St Jeor). API-kulccsal az AI is kiszámolja.","Calculated by formula (Mifflin–St Jeor). With an API key the AI can do it too.")};say("");render();return}
+ const{tdee,floor}=energy(p),fatPct=series("fat").pop()?.v;
+ await run(L("Az AI számolja a célodat…","The AI is calculating your targets…"),async()=>{
+  const ask="Set daily nutrition targets for an adult who strength trains. Sex: "+(p.sex==="m"?"male":"female")+", age "+p.age+", height "+p.height+" cm, weight "+p.weight+" kg, trainings per week: "+p.days+(fatPct?", body fat "+fatPct+" %":"")+". Goal: "+GOALS.find(x=>x[0]===p.goal)[2]+(p.goal==="recomp"?" (gain muscle while losing excess fat: modest deficit, high protein)":"")+". A formula estimate: maintenance "+Math.round(tdee)+" kcal; suggested "+JSON.stringify(base)+". Adjust only where justified. Calories must not be below "+floor+". Macros in grams, consistent with calories. In note, explain in "+L("Hungarian","English")+" in at most 50 words why, and what to watch over the next weeks.";
+  const r=await claude([{type:"text",text:ask}],object({kcal:NUMBER,protein:NUMBER,carbs:NUMBER,fat:NUMBER,note:TEXT}));
+  /* az AI válasza csak ésszerű határok között fogadható el */
+  const ok=r.kcal>=floor&&r.kcal<=tdee+700&&r.protein>0&&r.protein<=p.weight*3&&r.fat>=20&&r.carbs>=0;
+  goalResult=ok?{kcal:Math.round(r.kcal),protein:Math.round(r.protein),carbs:Math.round(r.carbs),fat:Math.round(r.fat),note:r.note,profile:p,source:"ai"}
+   :{...base,profile:p,source:"formula",note:L("Az AI válasza a biztonságos határokon kívül volt, ezért a képlet eredményét látod.","The AI answer was outside safe limits, so this is the formula result.")}});
+ document.querySelector(".result")?.scrollIntoView({block:"center"})}
+function saveGoal(){
+ const t={...goalResult};for(const k of["kcal","protein","carbs","fat"])t[k]=Math.round(num(t[k]));
+ if(t.kcal<energy(t.profile).floor){say(L("Ez a kalóriacél túl alacsony. A legkisebb: ","That calorie target is too low. Minimum: ")+energy(t.profile).floor+" kcal.");return}
+ write(()=>store.doc(base+"/goal").set(t)).then(ok=>{if(ok){targets=t;goalForm=goalResult=null;render();scrollTo(0,0)}})}
+function goalCard(){
+ const f=goalForm,field=(label,el)=>h("label",null,h("span",{className:"mut",textContent:label}),el);
+ const number=(k,label)=>field(label,inp(f[k],v=>{f[k]=v;goalResult=null},{id:"goal_"+k,className:"num",inputMode:"decimal"}));
+ const choose=(k,list,cls)=>h("div",{className:cls},list.map(([v,t])=>btn(t,()=>{f[k]=v;goalResult=null;render()},"",{ariaPressed:String(f[k]===v)})));
+ return h("div",{className:"card goalcard"},h("h2",{textContent:L("Célbeállítás","Your target")}),
+  choose("sex",[["m",L("Férfi","Male")],["f",L("Nő","Female")]],"seg"),
+  h("div",{className:"vals"},number("age",L("életkor","age")),number("height",L("magasság cm","height cm")),number("weight",L("súly kg","weight kg"))),
+  h("span",{className:"mut",textContent:L("Edzés hetente","Trainings per week")}),
+  choose("days",[["1","1–2"],["3","3–4"],["5","5+"]],"seg three"),
+  h("span",{className:"mut",textContent:L("Mi a célod?","What's your goal?")}),
+  choose("goal",GOALS.map(g=>[g[0],L(g[1],g[2])]),"seg"),
+  btn(aiKey()?L("Számolja ki az AI","Let the AI calculate"):L("Célom kiszámítása","Calculate my target"),calculate,"p",{disabled:!!busy}),
+  busy&&h("div",{role:"status",textContent:busy}),
+  goalResult&&h("div",{className:"result"},
+   h("div",{className:"vals two"},[["kcal",L("kalória","calories")],["protein",L("fehérje g","protein g")],["carbs",L("szénhidrát g","carbs g")],["fat",L("zsír g","fat g")]].map(([k,label])=>field(label,inp(goalResult[k],v=>goalResult[k]=v,{id:"res_"+k,className:"num",inputMode:"decimal"})))),
+   h("div",{className:"mut",textContent:goalResult.note}),
+   h("div",{className:"mut",textContent:L("Ez becslés, nem orvosi tanács. 2–3 hét után a súlyod és a derékbőséged alapján érdemes finomítani.","An estimate, not medical advice. After 2–3 weeks, fine-tune based on your weight and waist.")}),
+   btn(L("Cél mentése","Save target"),saveGoal,"p")),
+  btn(L("Bezárás","Close"),openGoal,"q"))}
+
+/* félkör a feszítő felsőtest körül; saját rajzú körvonal, egyik fele tükrözve */
+const HALF="M100 14C93 14 89 19 89 27C89 33 91 37 93 39L92 45C88 49 81 51 73 52C68 50 61 51 57 55C53 56 49 58 46 57C45 50 44 45 45 40C50 37 51 31 48 27C46 23 40 22 36 25C32 28 32 33 34 38C31 47 29 57 29 66C29 74 35 79 43 78C50 77 56 75 62 73C65 76 67 80 68 85C70 96 75 105 77 115";
+const LINES="M99 59C90 55 78 56 70 62C68 70 74 77 84 77C91 77 97 75 99 71M62 73C60 66 60 60 63 55M36 66C41 56 52 54 58 61M43 40C41 44 40 50 40 54M99 83L99 115M97 87C92 86 88 87 86 90M97 97C93 96 89 97 87 99M97 107C93 106 90 107 88 109M70 84C74 86 78 86 81 84";
+function hero(day,eaten){
+ const goal=targets?.kcal,left=goal?Math.round(goal-eaten.kcal):Math.round(eaten.kcal),over=goal&&left<0,pct=goal?Math.min(1,eaten.kcal/goal):0;
+ const svg=h("div",{className:"arcwrap"});
+ svg.innerHTML=`<svg viewBox="0 0 300 168" aria-hidden="true"><defs><linearGradient id="arcg" x1="0" x2="1"><stop offset="0" stop-color="#c6ff3d"/><stop offset="1" stop-color="#3dffc5"/></linearGradient></defs>
+<path class="track" d="M16 158A134 134 0 0 1 284 158" pathLength="100"/><path class="fill${over?" over":""}" d="M16 158A134 134 0 0 1 284 158" pathLength="100" style="stroke-dasharray:100 100;stroke-dashoffset:${100-heroPct*100};opacity:${heroPct||pct?1:0}"/>
+<g class="torso" transform="translate(50 36)"><path d="${HALF}"/><path d="${HALF}" transform="matrix(-1 0 0 1 200 0)"/><path class="thin" d="${LINES}"/><path class="thin" d="${LINES}" transform="matrix(-1 0 0 1 200 0)"/></g></svg>`;
+ const big=h("div",{className:"left"+(over?" over":""),textContent:nice(Math.abs(heroLeft??left))});
+ const fill=svg.querySelector(".fill"),from=heroLeft??left;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{fill.style.strokeDashoffset=100-pct*100;fill.style.opacity=pct?1:0}));
+ if(from!==left&&!matchMedia("(prefers-reduced-motion: reduce)").matches){const t0=performance.now(),tick=t=>{const k=Math.min(1,Math.max(0,(t-t0)/700));big.textContent=nice(Math.round(Math.abs(from+(left-from)*(1-(1-k)**3))));if(k<1&&big.isConnected)requestAnimationFrame(tick)};requestAnimationFrame(tick)}
+ else big.textContent=nice(Math.abs(left));
+ heroPct=pct;heroLeft=left;
+ const macro=(k,label,cls)=>{const t=targets?.[k],v=eaten[k],rest=t?Math.round(t-v):Math.round(v);
+  return h("div",{className:"macro "+cls+(t&&rest<0?" over":"")},h("span",{textContent:label}),
+   h("b",{textContent:(t&&rest<0?"+":"")+nice(Math.abs(rest))+" g"}),
+   h("small",{textContent:!t?L("eddig","so far"):rest<0?L("a cél felett","over target"):L("van hátra","left")}),
+   h("i",null,h("u",{style:"width:"+(t?Math.min(100,v/t*100):0)+"%"})),
+   h("small",{className:"mut",textContent:nice(Math.round(v))+(t?" / "+nice(t):"")+" g"}))};
+ const step=n=>{foodBack=Math.max(0,foodBack+n);confirmKey="";heroPct=0;heroLeft=null;render()};
+ return h("div",{className:"card cal-hero"},
+  h("div",{className:"row"},btn("‹",()=>step(1),"q",{ariaLabel:L("Előző nap","Previous day")}),h("h2",{textContent:foodBack?date(day):L("Mai nap","Today")}),btn("›",()=>step(-1),"q",{ariaLabel:L("Következő nap","Next day"),disabled:!foodBack})),
+  svg,
+  h("div",{className:"center"},big,h("div",{className:"caption",textContent:!goal?L("kcal eddig","kcal so far"):over?L("kcal-lal a cél felett","kcal over target"):L("kcal van még hátra","kcal left")}),
+   h("div",{className:"mut",textContent:goal?nice(Math.round(eaten.kcal))+" / "+nice(goal)+" kcal · "+goalName(targets.profile.goal):L("Állítsd be a célod, és látod, mennyi van hátra.","Set a target to see what's left.")})),
+  h("div",{className:"macrorow"},macro("protein",L("Fehérje","Protein"),"pr"),macro("carbs",L("Szénhidrát","Carbs"),"ch"),macro("fat",L("Zsír","Fat"),"ft")),
+  btn(goal?L("🎯 Cél módosítása","🎯 Change target"):L("🎯 Cél beállítása","🎯 Set my target"),openGoal,goal?"":"p",{ariaExpanded:String(!!goalForm)}))}
+
 function vFood(){
  const day=foodDay().getTime(),list=foods.filter(f=>midnight(f.date).getTime()===day);
- const step=n=>{foodBack=Math.max(0,foodBack+n);confirmKey="";render()};
- const goal=Object.fromEntries(FIELDS.map(f=>[f[0],f[2](myWeight())]));
+ const eaten=Object.fromEntries(MACROS.map(([k])=>[k,total(list,k)]));
  const recent=[...new Map(foods.map(f=>[f.name+"|"+f.grams,f])).values()].slice(0,6);
- return[
-  h("div",{className:"card"},
-   h("div",{className:"row"},btn("‹",()=>step(1),"q",{ariaLabel:L("Előző nap","Previous day")}),h("h2",{textContent:foodBack?date(day):L("Mai nap","Today")}),btn("›",()=>step(-1),"q",{ariaLabel:L("Következő nap","Next day"),disabled:!foodBack})),
-   h("div",{className:"macros"},MACROS.map(([k,hu,en,u])=>h("div",{className:k},h("span",{className:"mut",textContent:L(hu,en)}),h("b",{textContent:show(list.length&&list.every(f=>f[k]===null)?null:total(list,k),u)}),goal[k]&&h("small",{className:"mut",textContent:L("irány: ","guide: ")+nice(goal[k])+" "+u}),
-     list.some(f=>f[k]===null)&&h("small",{className:"mut",textContent:L("hiányos adat","incomplete data")})))),
+ const extra=MACROS.filter(([k])=>["sugar","satfat","fiber","salt"].includes(k));
+ const eatenCard=h("div",{className:"card"},h("h2",{textContent:L("Amit ettél","What you ate")}),
    list.map(f=>h("div",{className:"entry"},h("div",null,h("b",{textContent:f.name}),
      h("div",{className:"mut",textContent:weight(f)+" · "+show(f.kcal,"kcal")+" · "+L("F ","P ")+show(f.protein,"g")+" · "+L("Sz ","C ")+show(f.carbs,"g")+" · "+L("Zs ","F ")+show(f.fat,"g")})),
      h("div",{className:"acts"},btn(savedAs(f.name)?"★":"☆",()=>{const{date,...rest}=f;keepFood(rest)},"q",{ariaLabel:L("Mentés a saját ételeim közé","Save to my foods")}),
       danger("food"+f.date,"×",()=>removeFood(f))))),
-   !list.length&&h("div",{className:"mut",textContent:L("Erre a napra még nincs étel.","No food logged for this day yet.")})),
-  savedCard(),
+   !list.length&&h("div",{className:"mut",textContent:L("Erre a napra még nincs étel.","No food logged for this day yet.")}),
+   list.length>0&&h("div",{className:"mut extra",textContent:extra.map(([k,hu,en,u])=>L(hu,en)+" "+show(list.every(f=>f[k]===null)?null:eaten[k],u)).join(" · ")+(list.some(f=>MACROS.some(([k])=>f[k]===null))?L(" · Néhány ételnél hiányos az adat."," · Some foods have missing data."):"")}));
+ return[
+  hero(day,eaten),
+  goalForm&&goalCard(),
   h("div",{className:"card"},h("h2",{textContent:L("Étel hozzáadása","Add food")}),
-   photo(L("Étel fotózása","Photograph food"),"meal",true),
-   photo(L("Címke fotózása","Photograph a label"),"label"),
-   inp(foodText,v=>foodText=v,{id:"foodtext",placeholder:L("Pl. 200 g csirkemell és 150 g rizs","E.g. 200 g chicken breast and 150 g rice"),ariaLabel:L("Leírás","Description")}),
-   btn(L("Becslés a leírásból","Estimate from text"),()=>{if(!foodText.trim()){say(L("Írd be, mit ettél.","Type what you ate."));return}run(L("Számolok…","Calculating…"),()=>askAI("text"))},"",{disabled:!!busy}),
-   scan?[scan.video,h("div",{className:"mut",textContent:L("Tartsd a vonalkódot a kamera elé.","Hold the barcode in front of the camera.")}),btn(L("Kamera leállítása","Stop camera"),()=>{stopScan();render()},"q")]:btn(L("Vonalkód szkennelése","Scan a barcode"),startScan,"",{disabled:!!busy}),
+   h("div",{className:"addgrid"},
+    photo(L("📷 Étel fotó","📷 Food photo"),"meal"),
+    photo(L("🏷️ Címke fotó","🏷️ Label photo"),"label"),
+    btn(L("▥ Vonalkód","▥ Barcode"),startScan,"",{disabled:!!busy}),
+    btn(L("✍️ Beírom","✍️ Type it"),addManual)),
+   scan&&[scan.video,h("div",{className:"mut",textContent:L("Tartsd a vonalkódot a kamera elé.","Hold the barcode in front of the camera.")}),btn(L("Kamera leállítása","Stop camera"),()=>{stopScan();render()},"q")],
+   h("div",{className:"row"},inp(foodText,x=>foodText=x,{id:"foodtext",placeholder:L("Pl. 200 g csirke, rizs","E.g. 200 g chicken, rice"),ariaLabel:L("Leírás","Description")}),
+    btn(L("Becslés","Estimate"),()=>{if(!foodText.trim()){say(L("Írd be, mit ettél.","Type what you ate."));return}run(L("Számolok…","Calculating…"),()=>askAI("text"))},"",{disabled:!!busy})),
    codePhoto(),
-   h("div",{className:"row"},inp(barcode,v=>barcode=v,{id:"barcode",inputMode:"numeric",placeholder:L("Vonalkód száma","Barcode number"),ariaLabel:L("Vonalkód száma","Barcode number")}),btn(L("Keresés","Search"),()=>lookup(barcode),"",{disabled:!!busy})),
-   btn(L("Saját kezű bevitel","Type it myself"),addManual),
+   h("div",{className:"row"},inp(barcode,x=>barcode=x,{id:"barcode",inputMode:"numeric",placeholder:L("Vonalkód száma","Barcode number"),ariaLabel:L("Vonalkód száma","Barcode number")}),btn(L("Keresés","Search"),()=>lookup(barcode),"",{disabled:!!busy})),
    h("div",{className:"mut",textContent:L("Az étel a fent kiválasztott naphoz kerül. A fotós becslés tévedhet, ellenőrizd a grammot.","Food is added to the day selected above. Photo estimates can be wrong; check the grams.")})),
-  busy&&h("div",{className:"card",role:"status",textContent:busy}),
+  busy&&!goalForm&&h("div",{className:"card",role:"status",textContent:busy}),
   draftNote&&h("div",{className:"mut",textContent:draftNote}),
   drafts.map(draftCard),
+  eatenCard,
+  savedCard(),
   recent.length>0&&h("div",{className:"card"},h("h2",{textContent:L("Újra ugyanaz","Same again")}),recent.map(f=>btn("+ "+f.name+" ("+weight(f)+")",()=>saveFood({...f,date:stamp()})))),
   weekCard(),
   h("div",{className:"mut",textContent:L("A napi kalória, fehérje és szénhidrát bekerül a regenerációs mezőkbe. A mai nap csak holnaptól számít, hogy a félkész nap ne lassítsa.","Daily calories, protein and carbs fill the recovery fields. Today counts from tomorrow, so a half-logged day doesn't slow recovery.")}),
@@ -990,6 +1112,7 @@ function render(){
   const [st,dl,w,p,a,l]=await Promise.all([db.doc(b+"/settings").get(),db.doc(b+"/daily").get(),db.doc(b+"/body").get(),db.doc(b+"/plan").get(),db.doc(b+"/active").get(),db.collection(b+"/log/sessions").orderBy("date","desc").limit(1000).get()]);
   foods=(await db.collection(b+"/food/entries").orderBy("date","desc").get()).docs.map(d=>d.data());
   saved=(await db.collection(b+"/food/saved").orderBy("date","desc").get()).docs.map(d=>d.data());
+  const goalDoc=await db.doc(b+"/goal").get();if(goalDoc.exists)targets=goalDoc.data();
   base=b;
   if(st.exists&&st.data().lang)lang=st.data().lang==="en"?"en":"hu";
   if(dl.exists)daily=JSON.parse(JSON.stringify(dl.data().days||{}));
