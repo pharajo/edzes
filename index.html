@@ -207,6 +207,7 @@ input[type=date]{display:block;width:100%;min-width:0;-webkit-appearance:none;ap
 .hex.big-hex{width:110px;height:122px}.big-hex small{font-size:16px}.big-hex b{font-size:54px}
 .center-card{align-items:center;text-align:center}
 .badges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.xplist{width:100%;text-align:left;font-size:13px}.xplist h3{text-align:center}.xplist .row{justify-content:space-between;padding:2px 0}
 .medal{--m:#3a4258;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:12px 8px;border-radius:16px;border:1px solid var(--m);background:linear-gradient(160deg,#1e2335,#131622)}
 .medal i{width:85%}.medal .icon{font-size:34px;line-height:1.1}.medal.t0 .icon{filter:grayscale(1);opacity:.4}
 .medal.t1{--m:#d98b4f}.medal.t2{--m:#cfd9e8}.medal.t3{--m:#ffc53d}
@@ -1318,7 +1319,9 @@ function garminSetup(){
     btn(L("Összekötés","Connect"),connectGarmin,"p")])}
 
 /* ---- szintek és jelvények: mindent a meglévő adatokból számol ---- */
-const RANKS=[[1,"Újonc","Rookie","#9fb4d8"],[5,"Vasgyúró","Iron Lifter","#c6ff3d"],[10,"Gépállat","Machine","#3de8ff"],[20,"Bestia","Beast","#ff7ad9"],[30,"Legenda","Legend","#ffc53d"]];
+const RANKS=[[1,"Újonc","Rookie","#9fb4d8"],[5,"Vasgyúró","Iron Lifter","#c6ff3d"],[10,"Gépállat","Machine","#3de8ff"],[15,"Szörnyeteg","Monster","#ff9a3d"],[20,"Bestia","Beast","#ff7ad9"],[25,"Gladiátor","Gladiator","#ff5d5d"],[30,"Legenda","Legend","#ffc53d"],[40,"Titán","Titan","#b58cff"],[50,"Félisten","Demigod","#ffffff"]];
+/* ennyi XP jár; ahol napi felső határ van, azt a stats() tartja be */
+const XP={workout:100,set:3,week:100,record:50,weigh:20,food:5,protein:30,water:5,waterGoal:15,creatine:15,sleep:15};
 const TIERS=[["Bronz","Bronze"],["Ezüst","Silver"],["Arany","Gold"]];
 /* [azonosító, ikon, név HU, név EN, fokozatok, leírás HU, leírás EN] */
 const BADGES=[
@@ -1334,10 +1337,11 @@ const BADGES=[
 const weekOf=t=>{const d=midnight(t);d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getTime()};
 function stats(){
  const old=[...log].sort((a,b)=>a.date-b.date),done=new Set(),weeks=new Map(),groups=new Map(),best={},first={};
- let records=0,tons=0,strong=0,early=0;
+ let records=0,tons=0,strong=0,early=0;const sets=new Map();
  for(const s of old){
   const day=midnight(s.date).getTime(),week=weekOf(s.date);
   done.add(day+"|"+s.name);
+  sets.set(day,(sets.get(day)||0)+s.ex.reduce((a,e)=>a+e.sets.length,0));
   if(!weeks.has(week)){weeks.set(week,new Set());groups.set(week,new Set())}
   weeks.get(week).add(day);
   for(const e of s.ex.length?s.ex:s.did||[])for(const id of muscles(e.name,e.group||s.name)[0])groups.get(week).add(id);
@@ -1359,8 +1363,15 @@ function stats(){
  const change=k=>{const v=series(k);return v.length>1?v[v.length-1].v-v[0].v:0};
  const shape=Math.floor(Math.max(0,-change("fat")/2,change("mus")));
  const value={streak,count:done.size,strong:Math.floor(strong),tons:Math.floor(tons*10)/10,full,protein,logger,shape,early};
- const xp=done.size*100+records*50+protein*30+weighed*20+logger*10;
- let level=1,rest=xp,step=300;while(rest>=step){rest-=step;level++;step+=100}
+ /* napi apróságok: víz (fél literenként, max 3 l), kreatin, 7+ óra alvás, ételbejegyzés (max 6) */
+ let habits=0;
+ for(const[key,e]of Object.entries(daily)){const water=num(e.water);
+  habits+=Math.min(6,Math.floor(water*2))*XP.water+(water&&water>=waterGoal(key,e.creatine)?XP.waterGoal:0)+(e.creatine?XP.creatine:0)+(num(e.sleep)>=7?XP.sleep:0)}
+ const meals=new Map();for(const f of foods){const d=midnight(f.date).getTime();meals.set(d,(meals.get(d)||0)+1)}
+ for(const n of meals.values())habits+=Math.min(6,n)*XP.food;
+ const goalWeeks=[...weeks.values()].filter(d=>d.size>=WEEK_GOAL).length;
+ const xp=done.size*XP.workout+[...sets.values()].reduce((a,n)=>a+Math.min(30,n)*XP.set,0)+goalWeeks*XP.week+records*XP.record+protein*XP.protein+weighed*XP.weigh+habits;
+ let level=1,rest=xp,step=200;while(rest>=step){rest-=step;level++;step+=50}
  const tier=Object.fromEntries(BADGES.map(b=>[b[0],b[4].filter(t=>value[b[0]]>=t).length]));
  return{xp,level,rest,step,value,tier,rank:[...RANKS].reverse().find(r=>level>=r[0])}}
 
@@ -1377,7 +1388,11 @@ function vBadges(){
   h("div",{className:"card center-card"},hex(s.level,s.rank[3],true),h("h1",{textContent:L(s.rank[1],s.rank[2])}),
    h("div",{textContent:s.xp+" XP · "+L("még ","")+(s.step-s.rest)+L(" a következő szintig"," to the next level")}),
    next&&h("div",{className:"mut",textContent:L("Következő rang: ","Next rank: ")+L(next[1],next[2])+" ("+next[0]+L(". szinttől",": level")+")"}),
-   h("div",{className:"mut",textContent:L("Edzés 100 · új súlyrekord 50 · fehérjecél 30 · heti testsúly 20 · ételnapló 10 XP","Workout 100 · weight record 50 · protein target 30 · weekly weigh-in 20 · food log 10 XP")})),
+   h("div",{className:"xplist"},h("h3",{textContent:L("Így gyűlik az XP","How you earn XP")}),[
+    ["Edzés","Workout",XP.workout],["Sorozat (napi max 30)","Set (max 30 a day)",XP.set],["Heti cél teljesítve","Weekly goal done",XP.week],["Új súlyrekord","New weight record",XP.record],
+    ["Fehérjecél","Protein target",XP.protein],["Heti testsúlymérés","Weekly weigh-in",XP.weigh],["Ételbejegyzés (napi max 6)","Food entry (max 6 a day)",XP.food],
+    ["Fél liter víz (napi max 3 l)","Half litre of water (max 3 l a day)",XP.water],["Napi vízcél","Daily water goal",XP.waterGoal],["Kreatin","Creatine",XP.creatine],["7+ óra alvás","7+ hours of sleep",XP.sleep]
+   ].map(([hu,en,x])=>h("div",{className:"row"},h("span",{className:"mut",textContent:L(hu,en)}),h("b",{textContent:"+"+x}))))),
   h("h2",{textContent:L("Jelvények ","Badges ")+earned+" / "+BADGES.length*3}),
   h("div",{className:"badges"},BADGES.map(([id,icon,hu,en,steps,dhu,den])=>{const t=s.tier[id],v=s.value[id],goal=steps[Math.min(t,2)];
    return h("div",{className:"medal t"+t},h("span",{className:"icon",textContent:icon,"aria-hidden":"true"}),h("b",{textContent:L(hu,en)}),
