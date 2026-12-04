@@ -34,7 +34,10 @@ export default {
     if (request.method !== "GET" || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return reply({ error: "request" }, 400);
     try {
       const daily = await read(env, "/usersummary-service/v2/dailysummaries?startDate=" + day + "&endDate=" + day);
-      const sleep = await read(env, "/sleep-service/sleep/dailySleepSummariesByDate?startDate=" + day + "&endDate=" + day).catch(() => null);
+      // A napi alvásvégpontban benne van az alváspontszám is; ha nem megy, marad az összesítő.
+      const sleep = await read(env, "/sleep-service/sleep/dailySleep?date=" + day)
+        .catch(() => read(env, "/sleep-service/sleep/dailySleepSummariesByDate?startDate=" + day + "&endDate=" + day))
+        .catch(() => null);
       return reply({ daily, sleep });
     } catch (e) {
       return reply({ error: e.message }, 502);
