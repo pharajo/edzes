@@ -201,11 +201,11 @@ input[type=date]{display:block;width:100%;min-width:0;-webkit-appearance:none;ap
 .lvltext small{font-size:11px;color:var(--mut)}
 .lvl i,.medal i{display:block;height:6px;border-radius:9px;background:#ffffff1a;overflow:hidden}
 .lvl u,.medal u{display:block;height:100%;border-radius:9px;background:var(--acc)}
-.hex{--c:#c6ff3d;flex:none;display:grid;place-items:center;width:46px;height:50px;filter:drop-shadow(0 0 7px var(--c))}
-.hex>span{grid-area:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(150deg,var(--c),color-mix(in srgb,var(--c) 45%,#000));color:#0b0d14;line-height:1}
-.hex i{display:block;width:26px;height:26px}.hex svg{display:block;width:100%;height:100%;fill:currentColor;filter:drop-shadow(0 1px 0 #ffffff66)}
-.hex b{font:italic 700 13px/1 "Barlow Condensed",var(--f);margin-top:2px}
-.hex.big-hex{width:110px;height:122px}.big-hex i{width:62px;height:62px}.big-hex b{font-size:24px;margin-top:4px}
+.hex{--c:#c6ff3d;flex:none;display:flex;flex-direction:column;align-items:center;gap:1px}
+.hex .art{display:block;width:58px;height:58px;filter:drop-shadow(0 3px 4px #000c) drop-shadow(0 0 6px color-mix(in srgb,var(--c) 55%,transparent))}
+.hex svg{display:block;width:100%;height:100%}
+.hex b{font:italic 700 13px/1 "Barlow Condensed",var(--f);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.hex.big-hex{gap:6px}.big-hex .art{width:170px;height:170px}.big-hex b{font-size:26px}
 .center-card{align-items:center;text-align:center}
 .badges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .xplist{width:100%;text-align:left;font-size:13px}.xplist h3{text-align:center}.xplist .row{justify-content:space-between;padding:2px 0}
@@ -1320,7 +1320,7 @@ function garminSetup(){
     btn(L("Összekötés","Connect"),connectGarmin,"p")])}
 
 /* ---- szintek és jelvények: mindent a meglévő adatokból számol ---- */
-const RANKS=[[1,"Újonc","Rookie","#9fb4d8"],[5,"Vasgyúró","Iron Lifter","#c6ff3d"],[10,"Gépállat","Machine","#3de8ff"],[15,"Szörnyeteg","Monster","#ff9a3d"],[20,"Bestia","Beast","#ff7ad9"],[25,"Gladiátor","Gladiator","#ff5d5d"],[30,"Legenda","Legend","#ffc53d"],[40,"Titán","Titan","#b58cff"],[50,"Félisten","Demigod","#ffffff"]];
+const RANKS=[[1,"Újonc","Rookie","#9fb4d8"],[5,"Vasgyúró","Iron Lifter","#9fb4d8"],[10,"Gépállat","Machine","#e79a55"],[15,"Szörnyeteg","Monster","#e79a55"],[20,"Bestia","Beast","#d5ddee"],[25,"Gladiátor","Gladiator","#d5ddee"],[30,"Legenda","Legend","#ffc53d"],[40,"Titán","Titan","#ffc53d"],[50,"Félisten","Demigod","#ffd966"]];
 /* ennyi XP jár; ahol napi felső határ van, azt a stats() tartja be */
 const XP={workout:100,set:3,week:100,record:50,weigh:20,food:5,protein:30,water:5,waterGoal:15,creatine:15,sleep:15};
 const TIERS=[["Bronz","Bronze"],["Ezüst","Silver"],["Arany","Gold"]];
@@ -1377,21 +1377,35 @@ function stats(){
  return{xp,level,rest,step,value,tier,rank:[...RANKS].reverse().find(r=>level>=r[0])}}
 
 let showBadges=false,rewards=null;
-/* saját jelvényrajzok, rangonként egy (a RANKS sorrendjében) */
-const EMBLEMS=[
- /* kézi súlyzó */ '<path d="M2 10h2V7h3v10H4v-3H2zM22 10h-2V7h-3v10h3v-3h2zM8 10.5h8v3H8z"/>',
- /* kettlebell */ '<path d="M12 2c3.6 0 5.4 2.4 4.6 5.6C19 9.2 20.5 11.8 20.5 14.5c0 3-1.4 5.6-3.5 7.5H7c-2.1-1.9-3.5-4.5-3.5-7.5 0-2.700 1.500-5.3 3.900-6.900C6.600 4.400 8.400 2 12 2zm0 2.600c-1.700 0-2.600 1-2.300 2.700a9 9 0 0 1 4.600 0C14.600 5.600 13.700 4.600 12 4.600z"/>',
- /* fogaskerék */ '<path d="M10.300 2h3.400l.5 2.700 1.700.7 2.300-1.600 2.400 2.400-1.600 2.300.7 1.700 2.300.5v3.400l-2.300.5-.7 1.700 1.600 2.300-2.400 2.400-2.300-1.600-1.700.7-.5 2.700h-3.400l-.5-2.700-1.700-.7-2.3 1.600-2.400-2.4 1.600-2.3-.7-1.700-2.700-.5v-3.4l2.700-.5.7-1.700-1.600-2.3 2.400-2.4 2.300 1.600 1.700-.7zM12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z"/>',
- /* szarvak */ '<path d="M2 2c.5 4.500 2.500 6.500 6 7a7 7 0 0 1 8 0c3.500-.5 5.500-2.500 6-7 1.500 5.500 0 10-3.5 11.500C18 18.500 15.500 22 12 22s-6-3.500-6.500-8.500C2 12 .5 7.500 2 2zm6.500 11 .8 2.600 2.200.4zm7 0-3 3 2.200-.4z"/>',
- /* karomnyomok */ '<path d="M7 2C8 9 6 16 2 21c1-6 2-13 5-19zM14 2c1 8-1 15-5.500 20C10 15 11 8 14 2zM21.500 3c.5 7.500-1.500 14-6 18.500C17.500 15 18.500 9 21.500 3z"/>',
- /* keresztbe tett kardok */ '<path d="M3 2.500 7 3.5l9 10.5 2-1.5 1.500 1.5-2.5 2.5 3.500 3.5-2 2-3.500-3.500-2.5 2.500L11 19.500l1.500-2L4 7.500zM21 2.500 17 3.500l-4 4.500 2.500 3L20 7.500zM8.500 13 6 14.500 4.500 13 3 14.500 5.500 17 2 20.500l2 2L7.500 19l2.500 2.5 1.500-1.500-1.500-1.500 1.500-2z"/>',
- /* csillag */ '<path d="M12 1.5l3.1 6.8 7.4.8-5.5 5 1.5 7.4L12 17.8l-6.500 3.700L7 14.100l-5.500-5 7.400-.8z"/>',
- /* hegycsúcs */ '<path d="M1 21 9 5l3.500 6L15 8l8 13zM9 8.800 7 12.800l2-1 1.500 1.500 1-1.4z"/>',
- /* korona */ '<path d="M2 7l5.500 4L12 3l4.500 8L22 7l-2 11H4zM4 19.500h16V22H4z"/>'];
+/* saját rangjelvények, rangonként (a RANKS sorrendjében): fém, középső jel, koszorú, csillagok, szárny, korona */
+const METALS={steel:["#e8eefc","#8f9bbb","#434c68","#262c3f"],bronze:["#ffd9ad","#d98a45","#7a4319","#4a2712"],
+ silver:["#ffffff","#c3cbdc","#6d778f","#2b3145"],gold:["#fff3b0","#ffc22e","#a96b00","#5a3600"]};
+const LOOKS=[["steel","c1"],["steel","c2",1],["bronze","c3",1],["bronze","c3",1,1],["silver","bell",1,2],["silver","bell",1,3],
+ ["gold","star",1,3],["gold","star",1,3,1],["gold","star",1,3,1,1]];
+let medalId=0;
+function medalArt(rank){
+ const[metal,mark,wreath,stars=0,wings,crown]=LOOKS[rank],[hi,mid,low,deep]=METALS[metal],id="m"+ ++medalId,fill=`url(#${id})`;
+ const out=[[60,8],[104,34],[104,86],[60,112],[16,86],[16,34]],inn=out.map(([x,y])=>[60+(x-60)*.76,60+(y-60)*.76]),pts=p=>p.map(v=>v.join()).join(" ");
+ const bevel=out.map((p,i)=>`<polygon points="${pts([p,out[(i+1)%6],inn[(i+1)%6],inn[i]])}" fill="${[hi,mid,low,low,mid,hi][i]}"/>`).join("");
+ /* ötágú csillag, váltakozó világos és sötét lapokkal */
+ const star=(cx,cy,r)=>{const p=[...Array(10)].map((_,i)=>{const t=Math.PI*(i/5-.5),q=i%2?r*.45:r;return[(cx+q*Math.cos(t)).toFixed(1),(cy+q*Math.sin(t)).toFixed(1)]});
+  return`<polygon points="${pts(p)}" fill="${mid}" stroke="${deep}" stroke-width="2" stroke-linejoin="round"/>`+p.map((v,i)=>`<polygon points="${cx},${cy} ${v.join()} ${p[(i+1)%10].join()}" fill="${i%2?low:hi}" opacity="${i%2?.45:.85}"/>`).join("")};
+ const leaves=[...Array(6)].map((_,i)=>{const deg=108+i*15,t=deg*Math.PI/180,x=(60+51*Math.cos(t)).toFixed(1),y=(62+51*Math.sin(t)).toFixed(1);
+  return[34,-34].map(turn=>`<path d="M0 0C3-6 11-7 17 0C11 7 3 6 0 0Z" transform="translate(${x} ${y}) rotate(${deg+90+turn})" fill="${turn>0?fill:mid}" stroke="${deep}" stroke-width="1"/>`).join("")}).join("");
+ const feathers=[0,1,2].map(i=>`<path d="M22 ${40+i*13}C8 ${36+i*13} -2 ${26+i*14} -6 ${14+i*17}C4 ${24+i*15} 12 ${28+i*14} 24 ${30+i*13}Z" fill="${fill}" stroke="${deep}" stroke-width="1.2"/>`).join("");
+ const both=s=>s+`<g transform="matrix(-1 0 0 1 120 0)">${s}</g>`;
+ const chevron=y=>`<path d="M38 ${y+13}L60 ${y}L82 ${y+13}V${y+22}L60 ${y+9}L38 ${y+22}Z" fill="${fill}" stroke="${deep}" stroke-width="1.2" stroke-linejoin="round"/>`;
+ const center=mark==="c1"?chevron(48):mark==="c2"?chevron(41)+chevron(55):mark==="c3"?chevron(33)+chevron(47)+chevron(61)
+  :mark==="bell"?`<g fill="${fill}" stroke="${deep}" stroke-width="1.2"><rect x="44" y="55" width="32" height="10"/><rect x="34" y="44" width="11" height="32" rx="3"/><rect x="75" y="44" width="11" height="32" rx="3"/><rect x="28" y="51" width="7" height="18" rx="2"/><rect x="85" y="51" width="7" height="18" rx="2"/></g>`
+  :star(60,57,27);
+ const bottom=[[],[[60,105,13]],[[48,104,11],[72,104,11]],[[37,99,10],[60,107,13],[83,99,10]]][stars].map(s=>star(...s)).join("");
+ return`<svg viewBox="-8 -8 136 136" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="${hi}"/><stop offset=".55" stop-color="${mid}"/><stop offset="1" stop-color="${low}"/></linearGradient></defs>
+${wings?both(feathers):""}<polygon points="${pts(out)}" fill="${mid}" stroke="${deep}" stroke-width="3" stroke-linejoin="round"/>${bevel}
+<polygon points="${pts(inn)}" fill="${deep}"/><polygon points="${pts(inn.slice(0,3).concat([[60,60]],inn.slice(5)))}" fill="#fff" opacity=".1"/>
+${center}${wreath?both(leaves):""}${bottom}${crown?`<path d="M41 12L38-6L50 3L60-8L70 3L82-6L79 12Z" fill="${fill}" stroke="${deep}" stroke-width="1.5" stroke-linejoin="round"/>`:""}</svg>`}
 function hex(level,color,big){
- const art=h("i",{"aria-hidden":"true"}),rank=RANKS.reduce((at,r,i)=>level>=r[0]?i:at,0);
- art.innerHTML=`<svg viewBox="0 0 24 24" fill-rule="evenodd">${EMBLEMS[rank]}</svg>`;
- return h("span",{className:"hex"+(big?" big-hex":""),style:"--c:"+color},h("span",null,art,h("b",{textContent:level})))}
+ const art=h("span",{className:"art"}),rank=RANKS.reduce((at,r,i)=>level>=r[0]?i:at,0);art.innerHTML=medalArt(rank);
+ return h("span",{className:"hex"+(big?" big-hex":""),style:"--c:"+color},art,h("b",{textContent:"Level "+level}))}
 function levelBar(s){
  return h("button",{type:"button",className:"lvl",ariaPressed:String(showBadges),ariaLabel:L("Szint és jelvények: ","Level and badges: ")+s.level,
    onclick:()=>{stopScan();showBadges=!showBadges;confirmKey="";say("");render();scrollTo(0,0)}},
