@@ -115,19 +115,14 @@ video{width:100%;max-height:280px;object-fit:cover;border-radius:12px;background
 .plate{width:86px;height:86px;border-radius:50%;display:grid;place-items:center;font:700 italic 22px "Barlow Condensed",var(--f);color:var(--on);background:radial-gradient(circle,#0b0d14 0 9px,var(--acc) 10px 27px,#8fbd1f 28px 31px,var(--acc) 32px);box-shadow:3px 3px 0 #668a12,6px 6px 0 #4c680d,0 14px 24px #000a;animation:spin 5s ease-in-out infinite}
 .plate span{transform:translateY(-22px);font-size:17px}
 .hero>div{min-width:0}
-.hero.stacked{flex-direction:column;align-items:stretch}
-.barbell{display:flex;flex-direction:column;gap:2px;width:100%;background:none;border:0;box-shadow:none;padding:0;text-align:left}
-.barbell svg{width:100%;height:auto;overflow:visible}
-.barbell .floor{fill:#0008;filter:blur(3px)}
-.barbell .knurl{stroke:#20263a;stroke-width:1.5}
-.barbell .slot{fill:none;stroke:#ffffff38;stroke-width:1.5;stroke-dasharray:4 4}
-.barbell .disc.new{animation:platein .55s cubic-bezier(.2,1.4,.4,1) backwards}
-.barbell.full .lift{animation:liftup 2.6s ease-in-out infinite;filter:drop-shadow(0 0 9px #c6ff3d99)}
-@keyframes platein{from{transform:translateX(var(--from));opacity:0}}
-@keyframes liftup{50%{transform:translateY(-6px)}}
-.barinfo{display:flex;align-items:center;justify-content:center;gap:12px;line-height:1.25}
-.barinfo b{font:italic 700 34px/1 "Barlow Condensed",var(--f);color:var(--acc);white-space:nowrap;font-variant-numeric:tabular-nums}
-.barinfo div{display:flex;flex-direction:column;min-width:0}.barinfo span{font-weight:700;font-size:14px}.barinfo small{font-size:12px;color:var(--mut)}
+.bell{flex:none;width:92px;display:flex;flex-direction:column;align-items:center;gap:1px;background:none;border:0;box-shadow:none;padding:0;line-height:1.15;text-align:center}
+.bell svg{width:84px;height:94px;overflow:visible;filter:drop-shadow(0 8px 8px #000a)}
+.bell .handle{fill:none;stroke:#454d6b;stroke-width:10;stroke-linecap:round}.bell .shine{fill:none;stroke:#ffffff66;stroke-width:2;stroke-linecap:round}
+.bell .fill{fill:var(--acc);opacity:.9;transition:transform 1s cubic-bezier(.2,.8,.2,1)}
+.bell .rim{fill:none;stroke:#ffffff2e;stroke-width:1.5}
+.bell text{font:italic 700 26px "Barlow Condensed",var(--f);text-anchor:middle;fill:#fff;stroke:#0b0d14;stroke-width:4;paint-order:stroke;stroke-linejoin:round}
+.bell span{font-size:12px;font-weight:700;margin-top:4px}.bell small{font-size:11px;color:var(--mut)}
+.bell.full svg{filter:drop-shadow(0 0 10px #c6ff3dcc);animation:bob 1.8s ease-in-out infinite}
 @keyframes spin{0%,100%{transform:rotateY(-35deg) rotateX(8deg)}50%{transform:rotateY(35deg) rotateX(-8deg)}}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;font-size:13px}
 .cal button{min-height:38px;padding:0;border:0;border-radius:8px;background:#0f121c;min-width:0;box-shadow:none}
@@ -478,34 +473,27 @@ function currentStreak(){
  if(trainingDays(now)>=WEEK_GOAL)run=1;
  for(w=back(now);trainingDays(w)>=WEEK_GOAL;w=back(w))run++;
  return run}
-/* súlyzórúd: minden heti edzés felrak egy tárcsapárt */
-const PLATES=[[84,18,104,"#c6ff3d","#5f8a10"],[63,18,88,"#3de8ff","#0f6f86"],[45,15,72,"#ff7ad9","#8c2a70"]];
-let barShown=0;
-function barbell(){
- const done=trainingDays(weekStart()),on=Math.min(done,WEEK_GOAL),full=done>=WEEK_GOAL,streak=currentStreak(),ready=plan.days.find(d=>!resting(d.name));
- const plate=(i,right)=>{const[x,w,ht,c,dark]=PLATES[i],px=right?360-x-w:x,y=65-ht/2;
-  if(i>=on)return`<rect class="slot" x="${px}" y="${y}" width="${w}" height="${ht}" rx="6"/>`;
-  return`<g class="disc${i>=barShown?" new":""}" style="--from:${right?46:-46}px;animation-delay:${Math.max(0,i-barShown)*.18}s">
-<rect x="${px+3}" y="${y+3}" width="${w}" height="${ht}" rx="6" fill="${dark}"/><rect x="${px}" y="${y}" width="${w}" height="${ht}" rx="6" fill="${c}"/>
-<rect x="${px}" y="${y}" width="${w}" height="${ht}" rx="6" fill="url(#bshade)"/><rect x="${px+3}" y="${y+7}" width="3" height="${ht-14}" rx="1.5" fill="#fff" opacity=".55"/></g>`};
- const text=full?L("Heti cél teljesítve!","Weekly goal done!"):L("Még "+(WEEK_GOAL-done)+" edzés a heti célig",(WEEK_GOAL-done)+(WEEK_GOAL-done>1?" workouts":" workout")+" to your weekly goal");
- const extra=[streak?L("sorozat: "+streak+" hét","streak: "+streak+(streak>1?" weeks":" week")):"",ready?L("Edzhető: ","Ready: ")+ready.name:""].filter(Boolean).join(" · ");
- const el=h("button",{type:"button",className:"barbell"+(full?" full":""),onclick:()=>document.querySelector(".cal")?.closest(".card").scrollIntoView({behavior:"smooth"}),
-  ariaLabel:L("Heti edzések: ","Workouts this week: ")+done+" / "+WEEK_GOAL+". "+text});
- el.innerHTML=`<svg viewBox="0 0 360 130" aria-hidden="true"><defs>
-<linearGradient id="bsteel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7ff"/><stop offset=".45" stop-color="#8d97b3"/><stop offset="1" stop-color="#3a4158"/></linearGradient>
-<linearGradient id="bshade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient></defs>
-<ellipse class="floor" cx="180" cy="123" rx="150" ry="5"/><g class="lift">
-<rect x="22" y="58" width="316" height="14" rx="4" fill="url(#bsteel)"/><rect x="105" y="61" width="150" height="8" fill="url(#bsteel)"/>
-<path class="knurl" d="M128 61v8M133 61v8M138 61v8M143 61v8M148 61v8M212 61v8M217 61v8M222 61v8M227 61v8M232 61v8"/>
-<rect x="105" y="50" width="9" height="30" rx="3" fill="url(#bsteel)"/><rect x="246" y="50" width="9" height="30" rx="3" fill="url(#bsteel)"/>
-${PLATES.map((p,i)=>plate(i,false)+plate(i,true)).join("")}</g></svg>`;
- barShown=on;
- el.append(h("div",{className:"barinfo"},h("b",{textContent:done+" / "+WEEK_GOAL}),h("div",null,h("span",{textContent:text}),extra&&h("small",{textContent:extra}))));
+/* kis kettlebell: alulról töltődik a heti cél szerint */
+let bellShown=0;
+function kettlebell(){
+ const done=trainingDays(weekStart()),full=done>=WEEK_GOAL,pct=Math.min(1,done/WEEK_GOAL),streak=currentStreak();
+ const el=h("button",{type:"button",className:"bell"+(full?" full":""),onclick:()=>document.querySelector(".cal")?.closest(".card").scrollIntoView({behavior:"smooth"}),
+  ariaLabel:L("Heti edzések: ","Workouts this week: ")+done+" / "+WEEK_GOAL});
+ /* a test 38-tól 104-ig tart: 66 egységnyit telik */
+ const body="M34 40C45 35 55 35 66 40C80 47 88 59 88 73C88 86 81 97 72 104H28C19 97 12 86 12 73C12 59 20 47 34 40Z";
+ el.innerHTML=`<svg viewBox="0 0 100 112" aria-hidden="true"><defs><clipPath id="bellc"><path d="${body}"/></clipPath>
+<linearGradient id="bellm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#565f80"/><stop offset=".5" stop-color="#272d42"/><stop offset="1" stop-color="#11131d"/></linearGradient></defs>
+<path class="handle" d="M31 46C20 20 28 8 50 8S80 20 69 46"/><path class="shine" d="M30 34C25 19 33 12 46 11"/>
+<path d="${body}" fill="url(#bellm)"/>
+<g clip-path="url(#bellc)"><rect class="fill" x="8" y="38" width="84" height="68" style="transform:translateY(${68-68*bellShown}px)"/></g>
+<path class="rim" d="${body}"/><ellipse cx="32" cy="58" rx="6" ry="12" fill="#fff" opacity=".22" transform="rotate(32 32 58)"/>
+<text x="50" y="79">${done}/${WEEK_GOAL}</text></svg>`;
+ const fill=el.querySelector(".fill");requestAnimationFrame(()=>requestAnimationFrame(()=>{fill.style.transform=`translateY(${68-68*pct}px)`}));bellShown=pct;
+ el.append(h("span",{textContent:full?L("heti cél kész!","goal done!"):L("heti cél","weekly goal")}),...(streak?[h("small",{textContent:L("sorozat: "+streak+" hét","streak: "+streak+(streak>1?" weeks":" week"))})]:[]));
  return el}
 function vWorkout(){
  if(!active){
-  return[h("div",{className:"hero stacked"},h("div",null,h("h1",{textContent:L("Mai edzés","Today's workout")}),h("div",{textContent:MSG[lang][Math.floor(Date.now()/DAY)%2?7:5]})),barbell()),
+  return[h("div",{className:"hero"},h("div",null,h("h1",{textContent:L("Mai edzés","Today's workout")}),h("div",{textContent:MSG[lang][Math.floor(Date.now()/DAY)%2?7:5]})),kettlebell()),
   garminCard(),
   bodyCard(),
   waterCard(),
