@@ -30,7 +30,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101318;--card:#1a1f27;--fg:#eceff4;--mut:#9aa4b4;--line:#2e3541;--acc:#7aa5ff;--on:#0b1220;--ok:#5fd29a;--okbg:#16352a;--bad:#ff8a80;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#101318;--card:#1a1f27;--fg:#eceff4;--mut:#9aa4b4;--line:#2e3541;--acc:#7aa5ff;--on:#0b1220;--ok:#5fd29a;--okbg:#16352a;--bad:#ff8a80;color-scheme:dark}
 body{background:var(--bg);color:var(--fg);font:16px/1.4 var(--f)}
-main{max-width:520px;margin:0 auto;padding-block:16px 96px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px}
+main{max-width:520px;margin:0 auto;padding-block:16px 140px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px}
 h1{font-size:26px;margin:0}h2{font-size:17px;margin:0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
 .mut{color:var(--mut);font-size:14px}
@@ -132,6 +132,35 @@ video{width:100%;max-height:280px;object-fit:cover;border-radius:12px;background
 .cal .now{outline:2px solid var(--acc)}
 .tick{flex:none;width:46px;padding:0;font-size:20px}
 .tick.on{background:var(--ok);color:#06210f;border-color:var(--ok)}
+#coachbtn{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:10;width:58px;height:58px;border-radius:50%;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;border:0;background:linear-gradient(150deg,#e4ff9a,#9fd61f);color:#10140a;box-shadow:0 8px 20px #000b,0 0 18px #c6ff3d55,inset 0 1px 0 #fff9}
+#coachbtn svg,.attach svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#coachbtn span{font-size:11px;font-weight:700;line-height:1}
+html.chatting,html.chatting body{overflow:hidden}
+#coach{position:fixed;left:0;right:0;top:0;height:100%;z-index:15;display:flex;flex-direction:column;background:var(--bg);padding-top:env(safe-area-inset-top,0px)}
+#coach header,#coach footer,#coach .about,#coach .msgs{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
+#coach header{display:flex;align-items:center;gap:8px;padding-block:10px;border-bottom:1px solid var(--line)}
+#coach header>div{flex:1;min-width:0;display:flex;flex-direction:column}#coach header h2{margin:0}#coach header small{font-size:11px}
+#coach .mode{min-height:34px;padding:0 10px;font-size:13px;font-weight:700;box-shadow:none}#coach .mode.deep{border-color:var(--acc);color:var(--acc)}
+#coach .x{font-size:28px;min-width:36px;padding:0}
+#coach .about{display:flex;flex-direction:column;gap:6px;padding-block:10px;border-bottom:1px solid var(--line);font-size:13px}
+#coach textarea{font:inherit;font-size:16px;color:var(--fg);background:#0f121c;border:1px solid var(--line);border-radius:14px;padding:9px 12px;resize:none;width:100%;min-width:0;box-sizing:border-box}
+#coach .msgs{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;padding-block:12px}
+.chatmsg{max-width:88%;flex:none;display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.chatmsg.ai{align-self:flex-start;background:linear-gradient(160deg,#1e2335,#161a28);border:1px solid var(--line);border-bottom-left-radius:5px}
+.chatmsg.me{align-self:flex-end;background:#c6ff3d;color:#10140a;border-bottom-right-radius:5px}
+.chatmsg.err{align-self:stretch;max-width:none;border:1px solid var(--bad);color:var(--bad)}
+.pics{display:flex;gap:6px;flex-wrap:wrap}.pics img{width:64px;height:64px;object-fit:cover;border-radius:10px;display:block}
+.pics span{position:relative}.pics span button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;min-height:0;padding:0;border-radius:50%}
+.loggedrow{display:flex;align-items:center;gap:8px;justify-content:space-between;border-top:1px solid var(--line);padding-top:6px;color:var(--ok);font-size:13px;font-weight:700;white-space:normal}
+.loggedrow.undone{color:var(--mut)}.loggedrow button{flex:none;min-height:32px;font-size:13px}
+.starters{display:flex;flex-direction:column;align-items:flex-start;gap:8px}.starters button{min-height:40px}
+.wait{flex-direction:row}.wait i{width:7px;height:7px;border-radius:50%;background:var(--acc);animation:blink 1s ease-in-out infinite}.wait i:nth-child(2){animation-delay:.15s}.wait i:nth-child(3){animation-delay:.3s}
+@keyframes blink{50%{opacity:.2}}
+#coach footer{display:flex;flex-direction:column;gap:8px;padding-block:8px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:#11141f}
+#coach .line{display:flex;gap:8px;align-items:flex-end}
+.attach{flex:none;width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:14px;cursor:pointer;position:relative}
+.attach input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+#coach .send{flex:none;width:44px;height:44px;padding:0;border:0;background:var(--acc);color:#10140a;box-shadow:none}#coach .send:disabled{opacity:.4}
 #party{position:fixed;inset:0;z-index:20;background:#05060ae8;display:grid;place-items:center;padding:24px;text-align:center}
 #party>div{display:flex;flex-direction:column;gap:16px;align-items:center;max-width:360px;max-height:100%;overflow:auto;padding:10px}
 button.fold{flex:1;min-width:0;text-align:left;border:0;background:none;box-shadow:none;padding:0;font:italic 700 22px "Barlow Condensed",var(--f);text-transform:uppercase;overflow-wrap:anywhere}
@@ -257,7 +286,7 @@ const inp=(val,on,extra)=>h("input",{value:val??"",oninput:ev=>on(ev.target.valu
 const num=v=>{const n=parseFloat(String(v).replace(",","."));return isFinite(n)?n:0};
 const date=t=>new Date(t).toLocaleDateString(LOC(),{month:"long",day:"numeric",weekday:"short"});
 /* kétlépcsős megerősítés, mert a confirm() nem működik */
-const danger=(key,label,fn)=>btn(confirmKey===key?L("Biztos? Koppints újra","Sure? Tap again"):label,()=>{if(confirmKey===key){confirmKey="";fn()}else{confirmKey=key}render()},"q d");
+const danger=(key,label,fn)=>btn(confirmKey===key?L("Biztos? Koppints újra","Sure? Tap again"):label,()=>{if(confirmKey===key){confirmKey="";fn()}else{confirmKey=key}render();renderCoach()},"q d");
 
 let chain=Promise.resolve();
 function write(fn){if(!base)return Promise.resolve(false);
@@ -935,14 +964,14 @@ const ASK={
  meal:"Identify each food on the photo. For each, estimate the eaten weight in grams and typical nutrition values per 100 g.",
  label:"This is a nutrition label or food package. Read the values exactly as printed and convert them to per 100 g (or per 100 ml). If only per-serving values are printed, convert using the serving size. Convert kJ to kcal only if kcal is missing; salt = sodium x 2.5. Return one item. grams = the serving size if printed, otherwise the net weight, otherwise 100. Use -1 for any value that is not printed. Never guess a value. If the label cannot be read, return no items and say why in note.",
  text:"The user describes what they ate. Return each food with the stated weight (estimate it if not stated) and typical nutrition values per 100 g."};
-async function claude(content,schema){
+async function claude(content,schema,o={}){
  let res,data;
  try{res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":aiKey(),"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
-   body:JSON.stringify({model:AI_MODEL,max_tokens:8000,output_config:{effort:"low",format:{type:"json_schema",schema}},messages:[{role:"user",content}]})});
+   body:JSON.stringify({model:o.model||AI_MODEL,max_tokens:8000,system:o.system,output_config:{effort:o.effort||"low",format:{type:"json_schema",schema}},messages:o.messages||[{role:"user",content}]})});
   data=await res.json()}
  catch(e){throw new Error(L("Nem érem el az AI-t. Van internet?","Can't reach the AI. Are you online?"))}
  if(!res.ok){const m=data?.error?.message||"";
-  throw new Error(res.status===401?L("Az API-kulcs nem jó. Ellenőrizd a lap alján.","The API key is wrong. Check it at the bottom of the page.")
+  throw new Error(res.status===401?L("Az API-kulcs nem jó. Ellenőrizd a Kalória fül alján.","The API key is wrong. Check it at the bottom of the Food tab.")
    :/credit/i.test(m)?L("Elfogyott az API-egyenleg. Töltsd fel a Claude Console-ban.","Out of API credit. Top up in the Claude Console.")
    :res.status===429||res.status===529?L("Az AI most túlterhelt vagy elérted a limitet. Próbáld újra kicsit később.","The AI is busy or you hit a limit. Try again shortly.")
    :L("AI hiba: ","AI error: ")+(m||res.status))}
@@ -1446,6 +1475,127 @@ function celebrate(s){
   fresh.map(b=>h("div",{textContent:b[1]+" "+L(b[2],b[3])+" · "+L(...TIERS[s.tier[b[0]]-1])})),
   btn(L("Szuper","Nice"),()=>{$("party").remove();render()},"p"))))}
 
+/* ---- AI edző: chat, ami látja az adataidat, és kérésre naplózza az ételt ---- */
+const COACH="gainz-coach",COACH_MODEL={fast:AI_MODEL,deep:"claude-sonnet-5-5"};
+let coach=(()=>{try{return JSON.parse(localStorage.getItem(COACH))||{}}catch(e){return{}}})();
+coach={msgs:[],about:"",deep:false,...coach};
+let coachDraft="",coachPics=[],coachBusy=false,coachErr="",coachAbout=false;
+const keepCoach=()=>{coach.msgs=coach.msgs.slice(-40);try{localStorage.setItem(COACH,JSON.stringify({...coach,msgs:coach.msgs.map(({pics,...m})=>m)}))}catch(e){}};
+const COACH_SCHEMA=object({reply:TEXT,log:{type:"array",items:object({name:TEXT,grams:NUMBER,daysAgo:NUMBER,...Object.fromEntries(MACROS.map(([k])=>[k,NUMBER]))})}});
+
+function coachData(){
+ const round=v=>Math.round(v*10)/10,iso=t=>dayKey(t),now=Date.now(),{f}=fatigue(),g=garminToday();
+ const day=n=>{const d=midnight(now);d.setDate(d.getDate()-n);return d.getTime()};
+ const ate=d=>foods.filter(x=>midnight(x.date).getTime()===d);
+ return JSON.stringify({
+  now:new Date().toLocaleString("en-GB",{weekday:"long",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}),
+  profileAndDailyTargets:targets||"not set",latestWeightKg:series("kg").pop()?.v,
+  bodyMeasurements:body.slice(-8).map(b=>({date:iso(b.d),kg:b.kg,fatPct:b.fat,musclePct:b.mus})),
+  foodToday:ate(day(0)).map(x=>({name:x.name,grams:x.grams,kcal:x.kcal,protein:x.protein,carbs:x.carbs,fat:x.fat})),
+  foodTotalsToday:Object.fromEntries(["kcal","protein","carbs","fat"].map(k=>[k,total(ate(day(0)),k)])),
+  last7Days:Array.from({length:7},(_,i)=>{const e=daily[iso(day(i))]||{};return{date:iso(day(i)),kcal:e.kcal,protein:e.protein,waterL:e.water,sleepHours:e.sleep,creatine:!!e.creatine}}),
+  workoutPlan:plan.days.map(d=>({day:d.name,exercises:d.ex.filter(isEx).map(e=>({name:e.name,sets:e.sets,reps:e.reps,kg:e.kg||undefined}))})),
+  recentWorkouts:log.slice(0,10).map(s=>({date:iso(s.date),name:s.name,exercises:s.ex.map(e=>e.name+": "+e.sets.map(x=>x.kg+"kg x "+x.reps).join(", "))})),
+  workoutDaysThisWeek:trainingDays(weekStart()),weeklyGoal:WEEK_GOAL,weekStreak:currentStreak(),
+  muscleFatiguePercentNow:Object.fromEntries(Object.keys(MUS).map(id=>[MUS[id][2],Math.round((f[id]?.v||0)*100)])),
+  garminToday:g?{activeKcal:g.active,totalKcal:g.total,steps:g.steps,bodyBattery:g.battery,sleepHours:g.sleep&&round(g.sleep),sleepScore:g.score}:undefined})}
+
+const coachSystem=()=>"You are the personal trainer and nutrition coach inside the user's gym tracking app Gainz. You are an AI, not a certified trainer or doctor; say so if asked. Answer any question helpfully; your strength is training, technique, recovery, nutrition, cooking and supplements. Be direct, friendly and concrete, like a good coach. Keep answers short (usually under 150 words) unless asked for detail. Plain text only: no markdown, no tables, no headings; use simple lines starting with • for lists. Reply in the language the user writes in; default "+L("Hungarian","English")+"."
+ +"\nUse the app data below when relevant and never invent data that is not there. muscleFatigue 0 means fully recovered."
+ +"\nFor pain, injury, illness, medication or fainting, tell them to see a professional. Do not support crash diets, starvation, dehydration or doping."
+ +"\nCooking and food: when the user describes a dish or sends photos of ingredients, identify them, state your assumed weights, and give kcal, protein, carbs and fat for the whole dish and for one plate/portion. Ask one short question if something important (amount, number of portions) is unclear."
+ +"\nLogging: fill the log array ONLY when the user's latest message explicitly asks you to add or log food to their calories/diary. Otherwise log must be empty. Each log item holds the values of the eaten amount (not per 100 g): kcal in kilocalories, the rest in grams, -1 if unknown. daysAgo is 0 for today, 1 for yesterday, at most 7. Never log the same food again unless asked. When you log, say what you added and that the values are estimates."
+ +"\n\nUser's own notes about themselves: "+(coach.about.trim()||"none")+"\n\nAPP DATA (JSON): "+coachData();
+
+function coachHistory(){
+ let list=coach.msgs.slice(-14);while(list.length&&list[0].r!=="u")list.shift();
+ /* a fotókat csak a legutóbbi képes üzenetnél küldjük újra */
+ const withPics=[...list].reverse().find(m=>m.pics?.length);
+ return list.map(m=>({role:m.r==="u"?"user":"assistant",content:m.r==="u"
+  ?[...(m===withPics?m.pics.map(data=>({type:"image",source:{type:"base64",media_type:"image/jpeg",data}})):[]),
+    {type:"text",text:m.text||"(photo)"}]
+  :m.text+(m.logged?.length?"\n[logged to the diary: "+m.logged.map(x=>x.name+" "+x.kcal+" kcal").join("; ")+"]":"")}))}
+
+async function sendCoach(text){
+ text=(text??coachDraft).trim();
+ if(coachBusy||!text&&!coachPics.length||!base)return;
+ const mine={r:"u",text,pics:coachPics,photos:coachPics.length};
+ coach.msgs.push(mine);coachDraft="";coachPics=[];coachBusy=true;coachErr="";keepCoach();renderCoach();
+ try{
+  const out=await claude(null,COACH_SCHEMA,{system:coachSystem(),messages:coachHistory(),model:COACH_MODEL[coach.deep?"deep":"fast"],effort:coach.deep?"medium":"low"});
+  const answer={r:"a",text:out.reply.replace(/\*\*/g,""),logged:[]};
+  for(const item of out.log.slice(0,8)){
+   const back=Math.max(0,Math.min(7,Math.round(item.daysAgo)||0)),when=midnight(Date.now());when.setDate(when.getDate()-back);
+   const entry={date:back?when.getTime()+432e5:Date.now(),name:item.name.trim()||L("Étel","Food"),grams:Math.max(0,Math.round(item.grams)||0),src:"coach"};
+   for(const[k]of MACROS)entry[k]=item[k]>=0?Math.round(item[k]*10)/10:null;
+   if(await saveFood(entry))answer.logged.push({date:entry.date,name:entry.name,kcal:entry.kcal===null?0:Math.round(entry.kcal),protein:entry.protein,back});
+   else answer.text+="\n"+L("A naplózás nem sikerült: ","Couldn't log: ")+entry.name}
+  coach.msgs.push(answer)}
+ catch(e){coachErr=e.message;coach.msgs=coach.msgs.filter(m=>m!==mine);coachDraft=text;coachPics=mine.pics}
+ coachBusy=false;keepCoach();renderCoach()}
+
+function undoLog(x){
+ const f=foods.find(e=>e.date===x.date);
+ const done=()=>{x.undone=true;keepCoach();render();renderCoach()};
+ if(!f){done();return}
+ write(()=>store.doc(base+"/food/entries/f"+f.date).delete()).then(ok=>{if(ok){foods=foods.filter(e=>e!==f);syncDaily(midnight(f.date).getTime());done()}})}
+
+async function addPics(input){
+ const files=[...input.files].slice(0,4-coachPics.length);coachErr="";
+ try{for(const file of files)coachPics.push(await shrink(file))}catch(e){coachErr=e.message}
+ renderCoach()}
+
+const thumb=data=>h("img",{src:"data:image/jpeg;base64,"+data,alt:L("Csatolt fotó","Attached photo")});
+function coachBubble(m){
+ return h("div",{className:"chatmsg "+(m.r==="u"?"me":"ai")},
+  m.pics?.length?h("div",{className:"pics"},m.pics.map(thumb)):m.photos?h("small",{textContent:L(m.photos+" fotó",m.photos+(m.photos>1?" photos":" photo"))}):null,
+  m.text&&h("div",{textContent:m.text}),
+  (m.logged||[]).map(x=>h("div",{className:"loggedrow"+(x.undone?" undone":"")},
+   h("span",{textContent:(x.undone?L("Visszavonva: ","Removed: "):"✓ "+(x.back?L("Naplózva korábbi napra: ","Logged to an earlier day: "):L("Hozzáadva a mai naphoz: ","Added to today: ")))+x.name+" · "+x.kcal+" kcal"+(x.protein!=null?" · "+nice(x.protein)+L(" g fehérje"," g protein"):"")}),
+   !x.undone&&btn(L("Visszavonás","Undo"),()=>undoLog(x),"q"))))}
+
+function renderCoach(){
+ const box=$("coach");if(!box)return;
+ const typing=document.activeElement?.id==="coachtext";
+ const close=btn("×",closeCoach,"q x",{ariaLabel:L("Bezárás","Close")});
+ const head=h("header",null,h("div",null,h("h2",{textContent:L("AI edző","AI coach")}),h("small",{className:"mut",textContent:L("Mesterséges intelligencia, nem orvos","An AI, not a doctor")})),
+  btn(coach.deep?L("Alapos","Thorough"):L("Gyors","Fast"),()=>{coach.deep=!coach.deep;keepCoach();renderCoach()},"mode"+(coach.deep?" deep":""),{ariaPressed:String(coach.deep),ariaLabel:L("Alapos mód","Thorough mode")}),
+  btn(L("Rólam","About me"),()=>{coachAbout=!coachAbout;renderCoach()},"mode",{ariaExpanded:String(coachAbout)}),close);
+ const about=coachAbout&&h("div",{className:"about"},
+  h("label",{htmlFor:"coachabout",className:"mut",textContent:L("Amit az edzőnek tudnia kell (sérülés, felszerelés, heti idő, ételek, amiket nem eszel):","What your coach should know (injuries, equipment, time, foods you avoid):")}),
+  h("textarea",{id:"coachabout",rows:3,value:coach.about,oninput:e=>{coach.about=e.target.value;keepCoach()}}),
+  coach.msgs.length>0&&danger("coachclear",L("Beszélgetés törlése","Clear the chat"),()=>{coach.msgs=[];keepCoach();renderCoach()}));
+ if(!aiKey()){box.replaceChildren(head,h("div",{className:"msgs"},h("div",{className:"chatmsg ai"},h("div",{textContent:L("Az edzőhöz Claude API-kulcs kell, ugyanaz, mint a fotós kalóriabecsléshez.","The coach needs a Claude API key, the same one photo calorie estimates use.")}),
+   btn(L("Kulcs megadása","Add the key"),()=>{closeCoach();showBadges=false;tab="k";render();document.querySelector("#aikey")?.scrollIntoView({block:"center"})},"p"))));return}
+ const starters=[L("Mit eddzek ma?","What should I train today?"),L("Hogy állok a héten?","How is my week going?"),L("Mit egyek még ma?","What else should I eat today?")];
+ const msgs=h("div",{className:"msgs",role:"log"},
+  !coach.msgs.length&&h("div",{className:"chatmsg ai"},h("div",{textContent:L("Szia! Kérdezz bármit edzésről vagy étkezésről. Írd le, mit főzöl, vagy küldj fotót az alapanyagokról, és kiszámolom a tápértékeket. Ha kéred, egy adagot hozzá is adok a napi kalóriádhoz.","Hi! Ask me anything about training or food. Describe what you're cooking or send photos of the ingredients and I'll work out the nutrition. If you ask, I'll add a portion to your calories.")})),
+  !coach.msgs.length&&h("div",{className:"starters"},starters.map(t=>btn(t,()=>sendCoach(t)))),
+  coach.msgs.map(coachBubble),
+  coachBusy&&h("div",{className:"chatmsg ai wait",ariaLabel:L("Gondolkodom","Thinking")},h("i"),h("i"),h("i")),
+  coachErr&&h("div",{className:"chatmsg err",role:"alert",textContent:coachErr}));
+ const text=h("textarea",{id:"coachtext",rows:1,value:coachDraft,placeholder:L("Írj az edzőnek…","Message your coach…"),ariaLabel:L("Üzenet","Message"),oninput:e=>{coachDraft=e.target.value;grow(e.target)}});
+ const attach=h("label",{className:"attach","aria-label":L("Fotó csatolása","Attach photos")});
+ attach.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+ attach.append(h("input",{type:"file",accept:"image/*",multiple:true,id:"coachfile",disabled:coachPics.length>=4,onchange:e=>addPics(e.target)}));
+ const bar=h("footer",null,
+  coachPics.length>0&&h("div",{className:"pics"},coachPics.map((data,i)=>h("span",null,thumb(data),btn("×",()=>{coachPics.splice(i,1);renderCoach()},"",{ariaLabel:L("Fotó törlése","Remove photo")})))),
+  h("div",{className:"line"},attach,text,btn("➤",()=>sendCoach(),"send",{ariaLabel:L("Küldés","Send"),disabled:coachBusy})));
+ box.replaceChildren(...[head,about,msgs,bar].filter(Boolean));
+ msgs.scrollTop=msgs.scrollHeight;grow(text);if(typing)text.focus()}
+const grow=el=>{el.style.height="auto";el.style.height=Math.min(120,el.scrollHeight+2)+"px"};
+/* az iPhone billentyűzete fölé igazítjuk a chatet */
+function fitCoach(){const box=$("coach"),v=window.visualViewport;if(box&&v){box.style.height=v.height+"px";box.style.top=v.offsetTop+"px"}}
+window.visualViewport?.addEventListener("resize",fitCoach);window.visualViewport?.addEventListener("scroll",fitCoach);
+function openCoach(){
+ if($("coach"))return;
+ document.body.append(h("div",{id:"coach",role:"dialog",ariaLabel:L("AI edző","AI coach")}));document.documentElement.classList.add("chatting");fitCoach();renderCoach()}
+function closeCoach(){$("coach")?.remove();document.documentElement.classList.remove("chatting");confirmKey="";render()}
+function coachButton(){
+ let b=$("coachbtn");
+ if(!b){b=btn("",openCoach,"",{id:"coachbtn"});document.body.append(b)}
+ b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 10.5h8M6.8 8.5v4M17.2 8.5v4"/></svg>';
+ b.append(h("span",{textContent:L("Edző","Coach")}));b.setAttribute("aria-label",L("AI edző megnyitása","Open the AI coach"))}
 function render(){
  const y=scrollY;
  document.documentElement.lang=lang;
@@ -1455,6 +1605,7 @@ function render(){
  $("level").replaceChildren(...(s?[levelBar(s)]:[]));
  $("view").replaceChildren(...[showBadges&&s?vBadges():({e:vWorkout,p:vPlan,h:vHist,b:vBody,k:vFood})[tab]()].flat(3).filter(Boolean));
  $("nav").replaceChildren(...[["e",L("Edzés","Workout")],["p",L("Terv","Plan")],["h",L(L("Előzmények","History"),"History")],["b",L("Testsúly","Body")],["k",L("Kalória","Food")]].map(([k,t])=>btn(t,()=>{stopScan();showBadges=false;tab=k;confirmKey="";say("");render();scrollTo(0,0)},"",{ariaCurrent:String(!showBadges&&tab===k)})));
+ if(s)coachButton();
  scrollTo(0,y);
  if(s)celebrate(s)}
 
