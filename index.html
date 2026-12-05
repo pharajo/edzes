@@ -136,7 +136,7 @@ video{width:100%;max-height:280px;object-fit:cover;border-radius:12px;background
 #coachbtn svg,.attach svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #coachbtn span{font-size:11px;font-weight:700;line-height:1}
 html.chatting,html.chatting body{overflow:hidden}
-#coach{position:fixed;left:0;right:0;top:0;height:100%;z-index:15;display:flex;flex-direction:column;background:var(--bg);padding-top:env(safe-area-inset-top,0px)}
+#coach{position:fixed;left:0;right:0;top:0;bottom:0;box-sizing:border-box;z-index:15;display:flex;flex-direction:column;background:var(--bg);padding-top:env(safe-area-inset-top,0px)}
 #coach header,#coach footer,#coach .about,#coach .msgs{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
 #coach header{display:flex;align-items:center;gap:8px;padding-block:10px;border-bottom:1px solid var(--line)}
 #coach header>div{flex:1;min-width:0;display:flex;flex-direction:column}#coach header h2{margin:0}#coach header small{font-size:11px}
@@ -157,6 +157,7 @@ html.chatting,html.chatting body{overflow:hidden}
 .wait{flex-direction:row}.wait i{width:7px;height:7px;border-radius:50%;background:var(--acc);animation:blink 1s ease-in-out infinite}.wait i:nth-child(2){animation-delay:.15s}.wait i:nth-child(3){animation-delay:.3s}
 @keyframes blink{50%{opacity:.2}}
 #coach footer{display:flex;flex-direction:column;gap:8px;padding-block:8px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:#11141f}
+#coach.typing footer{padding-bottom:8px}
 #coach .line{display:flex;gap:8px;align-items:flex-end}
 .attach{flex:none;width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:14px;cursor:pointer;position:relative}
 .attach input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
@@ -1585,7 +1586,10 @@ function renderCoach(){
  msgs.scrollTop=msgs.scrollHeight;grow(text);if(typing)text.focus()}
 const grow=el=>{el.style.height="auto";el.style.height=Math.min(120,el.scrollHeight+2)+"px"};
 /* az iPhone billentyűzete fölé igazítjuk a chatet */
-function fitCoach(){const box=$("coach"),v=window.visualViewport;if(box&&v){box.style.height=v.height+"px";box.style.top=v.offsetTop+"px"}}
+/* billentyűzet nélkül a CSS tölti ki a képernyőt (top:0, bottom:0); csak nyitott billentyűzetnél állítunk magasságot */
+function fitCoach(){const box=$("coach"),v=window.visualViewport;if(!box||!v)return;
+ const keyboard=document.documentElement.clientHeight-v.height>120;box.classList.toggle("typing",keyboard);
+ box.style.height=keyboard?v.height+"px":"";box.style.top=keyboard?v.offsetTop+"px":"";box.style.bottom=keyboard?"auto":""}
 window.visualViewport?.addEventListener("resize",fitCoach);window.visualViewport?.addEventListener("scroll",fitCoach);
 function openCoach(){
  if($("coach"))return;
